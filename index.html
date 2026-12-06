@@ -146,14 +146,19 @@ nav.tabs .plus svg{width:28px;height:28px}
 .composer .send svg{width:20px;height:20px}
 @media(max-width:380px){.hero{grid-template-columns:104px minmax(0,1fr)}.ring{width:104px;height:104px}}
 @media(prefers-reduced-motion:reduce){.ring .arc{transition:none}.spin{animation:none}}
-.noai #t-chat,.noai .photo{display:none!important}
+.msg.cf{align-self:stretch;max-width:100%;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px}
+.msg.cf .cfb{display:flex;gap:8px;margin-top:10px}.msg.cf .cfb .btn{flex:1;padding:10px}
+.msg.cf.done{opacity:.75}.cfs{font-size:13px;margin-top:6px;color:var(--mute)}
+.composer .mic{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:none;color:var(--sky);flex:none;cursor:pointer;display:grid;place-items:center}
+.composer .mic svg{width:20px;height:20px}.composer .mic.rec{background:#dc2626;color:#fff;border-color:#dc2626;animation:pulse 1s infinite}
+@keyframes pulse{50%{opacity:.6}}
 #login{position:fixed;inset:0;z-index:50;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center}
 #login[hidden]{display:none}
 #login .logo{width:84px;height:84px;border-radius:22px;background:#2563eb;display:grid;place-items:center;margin-bottom:18px}
 #login h1{font-size:30px;margin:0 0 6px}#login p{color:var(--mute);max-width:320px;margin:0 0 22px}
 .gbtn{display:flex;align-items:center;gap:10px;min-height:50px;padding:0 22px;border-radius:14px;border:1px solid var(--line);background:#fff;color:#1f2937;font-weight:600;font-size:16px;cursor:pointer}
 .gbtn svg{width:20px;height:20px}#loginMsg{margin-top:18px;color:var(--pink);max-width:340px;font-size:14px}
-</style></head><body class="noai">
+</style></head><body>
 <div id="login"><div class="logo"><img alt="" width="60" height="60" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAALQAAAC0CAIAAACyr5FlAAABjElEQVR42u3dywmAMBBAwY1Ygi1oY7EsK7OFWIQNeAkI+TBTQQiP9bKYtOcS8GVxBYgDcSAOxIE4EAfiQByIA3GAOBAH4kAciANxIA7EgTgQB4gDcSAOxIE4EAfiQByIA3GAOBAH9daxjntf29DXfZyPyYHPCuJAHCAOxIE4EAfiQByIA3EgDsQB4iBm2ueIwfcnavdR2p7f5EAciANxIA7EgTgQB+JAHIgDxIE4EAfiQByIA3EgDsSBOEAciANxIA7EgTgQB+JAHIgDZv8/R2/vs3hvBZ8VxIE4QByIA3EgDsSBOBAH4kAciAPEQXhvJeZ9D8XkQByIA3EgDsSBOEAciANxIA7EgTgQB+Ig7HNMz/6HyYE4EAfiQByIA3EgDsSBOEAciANxIA7EQdjnCPsfve5/mByIA3EgDsSBOBAH4kAciANxgDgQB+JAHDSR9lzcAiYH4kAciANxIA7EgTgQB+IAcSAOxIE4EAfiQByIA3EgDhAH4kAciANxIA7EgTgQB+JAHCAOxMFfXpZkHDFN/ySJAAAAAElFTkSuQmCC" style="border-radius:16px"></div><h1>Rumbo</h1><p>Tu dinero, tu rumbo. Entra con tu cuenta de Google para ver tus finanzas.</p>
 <button class="gbtn" id="gLogin"><svg viewBox="0 0 48 48"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>Entrar con Google</button>
 <div id="loginMsg"></div><button class="linkbtn" id="gOut" hidden style="margin-top:8px">Usar otra cuenta</button></div>
@@ -366,7 +371,7 @@ function vReportes(){
   ${monthNav()}
   <h2>Por categoría vs mes anterior</h2>${cmp||'<div class="empty"><p>Sin gastos para comparar en estos dos meses.</p></div>'}
   <div class="btns"><button class="btn" data-act="report">Copiar reporte del mes</button></div>
-  <p class="hint">Copia un resumen en texto para enviarlo por WhatsApp o correo, o pegarlo en el chat con Claude para analizarlo.</p>`;
+  <p class="hint">Copia un resumen en texto para enviarlo por WhatsApp o correo, o pegarlo en el chat de Rumbo para analizarlo.</p>`;
 }
 function reportText(){
   const s=settings(),tx=txOf(monthKey),ds=debts(),plan=snowball(ds,s.extra),b=txOf(prevKey(monthKey));
@@ -395,7 +400,7 @@ function vAjustes(){
   <div class="btns"><button class="btn ghost" data-act="wizard">Revisar mi plan paso a paso</button></div>
   <div class="btns"><button class="btn danger" data-act="reset">Borrar todo y empezar de cero</button></div>
   <p class="hint">Antes de borrar se guarda un respaldo automático de todos tus datos.</p>
-  <p class="hint">Tus datos son privados: solo tú (y Claude, cuando se lo pides en el chat) los ven. Las fotos de recibos se leen y se descartan: solo se guardan los datos. No registres números de cuenta ni de tarjeta.</p>`;
+  <p class="hint">Tus datos son privados: solo tú (y la IA de Rumbo, cuando la usas en el chat) los ven. Las fotos de recibos se leen y se descartan: solo se guardan los datos. No registres números de cuenta ni de tarjeta.</p>`;
 }
 function render(){
   for(const v of ['inicio','presu','movs','deudas','aprende','chat'])$('#t-'+v).classList.toggle('on',v===view);
@@ -407,19 +412,20 @@ function render(){
 /* ---------- Chat ---------- */
 const chat=[];let chatBusy=false,chatImg=null;
 function note(t){const i=chat.findIndex(m=>m.pending);if(i>=0)chat.splice(i,0,{role:'tool',text:t});else chat.push({role:'tool',text:t})}
-const SUGS=['Gasté $12.50 en Protinn','Pagué $289.12 a la Pacífico','Me entraron $2,214 de FGBS','¿Cuánto llevo gastado este mes?','¿Cuándo salgo de deudas si abono $300 extra?'];
+const SUGS=['¿Vale la pena comprarme un carro?','Gasté $12.50 en Protinn','Pagué $289.12 a la Pacífico','Me entraron $2,214 de FGBS','¿Cuánto llevo gastado este mes?','¿Cuándo salgo de deudas si abono $300 extra?'];
 function vChat(){
   return `<div class="chatlog" id="chatlog" aria-live="polite"></div>
-  <form class="composer" id="composer"><label class="att" id="att" aria-label="Adjuntar foto"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><input type="file" accept="image/*" id="c-photo"></label>
-  <textarea id="c-in" rows="1" placeholder="Escribe: gasté $8 en almuerzo…" aria-label="Mensaje"></textarea>
+  <form class="composer" id="composer"><label class="att" id="att" aria-label="Adjuntar foto"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><input type="file" accept="image/*,audio/*" id="c-photo"></label>
+  <textarea id="c-in" rows="1" placeholder="Escribe o graba una nota de voz…" aria-label="Mensaje"></textarea>
+  <button type="button" class="mic" id="mic" data-act="mic" aria-label="Nota de voz"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
   <button class="send" aria-label="Enviar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></button></form>`;
 }
 function md(t){return esc(t).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/\n/g,'<br>')}
 function renderChatLog(){
   const log=$('#chatlog');if(!log)return;
-  const intro=`<div class="msg a">Hola ${esc(profile&&profile.name?profile.name.split(' ')[0]:'')}. Cuéntame qué gastaste, qué te entró o qué pagaste, y lo registro. También puedes mandarme una foto del recibo o preguntarme cómo vas.</div>${chat.length?'':`<div class="sugs">${SUGS.map(s=>`<button class="chip" data-act="sug" data-v="${esc(s)}">${esc(s)}</button>`).join('')}</div>`}`;
-  log.innerHTML=intro+chat.map(m=>m.role==='tool'?`<div class="msg t">✓ ${esc(m.text)}</div>`:`<div class="msg ${m.role==='user'?'u':'a'}">${m.pending&&!m.text?'<span class="spin"></span>Pensando…':md(m.text)}</div>`).join('');
-  $('#att').classList.toggle('on',!!chatImg);
+  const intro=`<div class="msg a">Hola ${esc(profile&&profile.name?profile.name.split(' ')[0]:'')}. Cuéntame qué gastaste, qué te entró o qué pagaste, y lo registro (siempre te pido confirmación). Puedes escribirme, mandarme una nota de voz 🎤 o la foto de un comprobante 📷: la foto se lee y se descarta, solo guardo los datos. También puedes preguntarme si vale la pena una compra y te doy el análisis del sí y del no.</div>${chat.length?'':`<div class="sugs">${SUGS.map(s=>`<button class="chip" data-act="sug" data-v="${esc(s)}">${esc(s)}</button>`).join('')}</div>`}`;
+  log.innerHTML=intro+chat.map((m,i)=>m.role==='confirm'?`<div class="msg cf ${m.state!=='ask'?'done':''}"><b>¿Lo hago?</b><br>${md(m.text)}${m.state==='ask'?`<div class="cfb"><button class="btn" data-act="cfY" data-v="${i}">Sí, hazlo</button><button class="btn ghost" data-act="cfN" data-v="${i}">Corregir</button></div>`:`<div class="cfs">${m.state==='yes'?'✓ Autorizado':'✕ No autorizado'}</div>`}</div>`:m.role==='tool'?`<div class="msg t">✓ ${esc(m.text)}</div>`:`<div class="msg ${m.role==='user'?'u':'a'}">${m.pending&&!m.text?'<span class="spin"></span>Pensando…':md(m.text)}</div>`).join('');
+  $('#att').classList.toggle('on',!!chatImg);const mc=$('#mic');if(mc)mc.classList.toggle('rec',!!recState);
   log.lastElementChild&&log.lastElementChild.scrollIntoView({block:'end'});
 }
 function monthSummary(k){
@@ -431,8 +437,23 @@ function monthSummary(k){
 function chatTools(){
   const s=settings();
   return [
+   {name:'situacion_financiera',description:'Foto completa de su situación: ingresos y gastos presupuestados, lo que realmente gastó en promedio los últimos 3 meses, cuánto le queda libre al mes, deudas, pagos mínimos y fecha estimada para salir de deudas. Úsala SIEMPRE antes de analizar una decisión de compra.',inputSchema:{type:'object',properties:{}},
+    execute(){return situacion()}},
+   {name:'crear_deuda',description:'Agrega una deuda nueva (tarjeta, préstamo, persona).',inputSchema:{type:'object',properties:{nombre:{type:'string'},saldo:{type:'number'},minimo:{type:'number',description:'Pago mínimo mensual'},tasa:{type:'number',description:'Tasa anual en %'},nota:{type:'string'}},required:['nombre','saldo']},
+    confirm:x=>`Nueva deuda: **${esc(x.nombre)}** · saldo ${money(+x.saldo||0)}${x.minimo?' · mínimo '+money(+x.minimo):''}${x.tasa?' · tasa '+(+x.tasa)+'%':''}`,
+    execute(inp){const n=String(inp.nombre||'').trim().slice(0,40);const bal=r2(inp.saldo);if(!n||!(bal>=0))throw new Error('Faltan datos');const d={id:newId(),name:n,bal,orig:bal,min:r2(inp.minimo||0),rate:+inp.tasa||0,note:String(inp.nota||'').slice(0,100)};
+      mutate('debts',o=>{o.list=o.list||[];o.list.push(d);return o},{list:[]});note('Deuda creada: '+n+' '+money(bal));return {ok:true,id:d.id}}},
+   {name:'editar_movimiento',description:'Corrige un movimiento ya registrado (monto, categoría, fecha o nota). Busca primero su id con consultar_mes.',inputSchema:{type:'object',properties:{mes:{type:'string',description:'YYYY-MM'},id:{type:'string'},monto:{type:'number'},categoria:{type:'string'},fecha:{type:'string',description:'YYYY-MM-DD'},nota:{type:'string'}},required:['mes','id']},
+    confirm:x=>{const t=txOf('m-'+x.mes).find(z=>z.id===x.id);return t?`Corregir **${esc(t.type==='pago'?'pago':t.cat)} ${money(t.amt)}** del ${esc(t.date)}: ${[x.monto!=null?'monto → '+money(+x.monto):'',x.categoria?'categoría → '+esc(x.categoria):'',x.fecha?'fecha → '+esc(x.fecha):'',x.nota!=null?'nota → '+esc(x.nota):''].filter(Boolean).join(' · ')}`:'Corregir un movimiento'},
+    execute(inp){const k='m-'+inp.mes,t=txOf(k).find(x=>x.id===inp.id);if(!t)throw new Error('No encontrado');const n={...t};
+      if(inp.monto!=null&&r2(inp.monto)>0)n.amt=r2(inp.monto);if(inp.categoria&&t.type==='gasto'&&settings().cats.includes(inp.categoria))n.cat=inp.categoria;if(inp.nota!=null)n.note=String(inp.nota).slice(0,80);if(inp.fecha)n.date=okDate(inp.fecha);
+      if(t.type==='pago'&&n.amt!==t.amt)applyDebt(t.debt,r2(t.amt-n.amt));
+      if(n.date.slice(0,7)!==t.date.slice(0,7)){mutate(k,o=>{o.tx=(o.tx||[]).filter(x=>x.id!==t.id);return o},{tx:[]});const k2='m-'+n.date.slice(0,7);mutate(k2,o=>{o.tx=o.tx||[];o.tx.push(n);return o},{tx:[]})}
+      else mutate(k,o=>{o.tx=(o.tx||[]).map(x=>x.id===t.id?n:x);return o},{tx:[]});
+      note('Corregido: '+(n.type==='pago'?'pago':n.cat)+' '+money(n.amt));return {ok:true}}},
    {name:'registrar_movimientos',description:'Guarda uno o varios movimientos. La ofrenda del % configurado se separa sola al registrar un ingreso: NO la registres aparte.',
-    inputSchema:{type:'object',properties:{items:{type:'array',items:{type:'object',properties:{tipo:{type:'string',enum:['gasto','ingreso','pago']},monto:{type:'number'},categoria:{type:'string',description:'Solo para gasto; una de las categorías existentes'},deuda_id:{type:'string',description:'Solo para pago'},fecha:{type:'string',description:'YYYY-MM-DD'},nota:{type:'string'},sentimiento:{type:'string',enum:['necesario','disfrute','arrepiento','']}},required:['tipo','monto']}}},required:['items']},
+    inputSchema:{type:'object',properties:{items:{type:'array',items:{type:'object',properties:{tipo:{type:'string',enum:['gasto','ingreso','pago']},monto:{type:'number'},categoria:{type:'string',description:'Solo para gasto; una de las categorías existentes'},deuda_id:{type:'string',description:'Solo para pago'},fecha:{type:'string',description:'YYYY-MM-DD'},nota:{type:'string'},sentimiento:{type:'string',enum:['necesario','disfrute','arrepiento']}},required:['tipo','monto']}}},required:['items']},
+    confirm:x=>{const ds=debts();return ((x&&x.items)||[]).map(i=>`• ${i.tipo==='ingreso'?'Ingreso':i.tipo==='pago'?'Pago a deuda':'Gasto'} **${money(+i.monto||0)}** · ${esc(i.tipo==='pago'?((ds.find(d=>d.id===i.deuda_id)||{}).name||i.deuda_id||''):i.tipo==='ingreso'?(i.nota||'ingreso'):(i.categoria||'Otros'))} · ${esc(okDate(i.fecha))}${i.nota&&i.tipo!=='ingreso'?' · '+esc(i.nota):''}`).join('\n')},
     execute(inp){const ds=debts(),cats=settings().cats,list=[],out=[];
       for(const x of (inp&&inp.items)||[]){const amt=r2(x.monto);if(!(amt>0))continue;const type=['gasto','ingreso','pago'].includes(x.tipo)?x.tipo:'gasto';
         let debt='';if(type==='pago'){const d=ds.find(z=>z.id===x.deuda_id)||ds.find(z=>z.name.toLowerCase().includes(String(x.deuda_id||'').toLowerCase()));if(!d)throw new Error('Deuda no encontrada: '+x.deuda_id);debt=d.id}
@@ -444,38 +465,140 @@ function chatTools(){
    {name:'consultar_deudas',description:'Deudas con saldo, mínimo, tasa y la fecha estimada de libertad con bola de nieve. Acepta un extra mensual hipotético.',inputSchema:{type:'object',properties:{extra_mensual:{type:'number'}}},
     execute(inp){const s2=settings(),ds=debts(),ex=inp&&inp.extra_mensual!=null?+inp.extra_mensual:+s2.extra||0,p=snowball(ds,ex);return {extra_usado:ex,deudas:ds.map(d=>({id:d.id,nombre:d.name,saldo:d.bal,minimo:d.min,tasa:d.rate,nota:d.note,pagada_en:p&&p.done[d.id]?futureMonth(p.done[d.id]):null})),total:r2(sum(ds,d=>d.bal)),libre_en:p?(p.months?futureMonth(p.months):'ya'):'sin fecha (pagos no cubren intereses)'}}},
    {name:'borrar_movimiento',description:'Borra un movimiento por id. Úsalo solo si el usuario lo pide claramente.',inputSchema:{type:'object',properties:{mes:{type:'string'},id:{type:'string'}},required:['mes','id']},
+    confirm:x=>{const t=txOf('m-'+x.mes).find(z=>z.id===x.id);return t?`Borrar **${esc(t.type==='pago'?'pago':t.cat)} ${money(t.amt)}** del ${esc(t.date)}${t.note?' ('+esc(t.note)+')':''}`:'Borrar un movimiento'},
     execute(inp){const k='m-'+inp.mes,t=txOf(k).find(x=>x.id===inp.id);if(!t)throw new Error('No encontrado');mutate(k,o=>{o.tx=(o.tx||[]).filter(x=>x.id!==t.id);return o},{tx:[]});if(t.type==='pago')applyDebt(t.debt,t.amt);note('Borrado: '+t.cat+' '+money(t.amt));return {ok:true}}},
    {name:'actualizar_deuda',description:'Corrige datos de una deuda (saldo real del estado de cuenta, mínimo, tasa, nota). Para abonos usa registrar_movimientos con tipo pago.',inputSchema:{type:'object',properties:{deuda_id:{type:'string'},saldo:{type:'number'},minimo:{type:'number'},tasa:{type:'number'},nota:{type:'string'}},required:['deuda_id']},
+    confirm:x=>{const d=debts().find(z=>z.id===x.deuda_id)||{};return `Actualizar deuda **${esc(d.name||x.deuda_id)}**: ${[x.saldo!=null?'saldo → '+money(+x.saldo):'',x.minimo!=null?'mínimo → '+money(+x.minimo):'',x.tasa!=null?'tasa → '+(+x.tasa)+'%':'',x.nota!=null?'nota → '+esc(x.nota):''].filter(Boolean).join(' · ')}`},
     execute(inp){const d=debts().find(z=>z.id===inp.deuda_id);if(!d)throw new Error('Deuda no encontrada');const n={...d};if(inp.saldo!=null){n.bal=r2(inp.saldo);n.orig=Math.max(+d.orig||0,n.bal)}if(inp.minimo!=null)n.min=r2(inp.minimo);if(inp.tasa!=null)n.rate=+inp.tasa;if(inp.nota!=null)n.note=String(inp.nota).slice(0,100);
       mutate('debts',o=>{o.list=(o.list||[]).map(x=>x.id===n.id?n:x);return o},{list:[]});note('Deuda actualizada: '+n.name+' '+money(n.bal));return {ok:true}}},
    {name:'ajustar_presupuesto',description:'Define el monto mensual de una categoría (fijo o variable). Crea la categoría si no existe.',inputSchema:{type:'object',properties:{categoria:{type:'string'},monto:{type:'number'},fijo:{type:'boolean'}},required:['categoria','monto']},
+    confirm:x=>`Presupuesto de **${esc(x.categoria)}** → ${money(+x.monto||0)} al mes${x.fijo?' (gasto fijo)':''}`,
     execute(inp){const c=String(inp.categoria).trim().slice(0,30),m=r2(inp.monto),fx=!!inp.fijo;if(!c)throw new Error('Falta categoría');
       mutate('settings',o=>{o.cats=o.cats&&o.cats.length?o.cats:CATS;if(!o.cats.includes(c))o.cats.push(c);o.budgets=o.budgets||{};o.fixed=o.fixed||{};delete o.budgets[c];delete o.fixed[c];if(m>0)(fx?o.fixed:o.budgets)[c]=m;return o},DEF_SET);
       note('Presupuesto: '+c+' '+money(m)+(fx?' (fijo)':''));return {ok:true}}}
   ];
 }
-async function sendChat(text){
-  if(chatBusy)return;text=String(text||'').trim();const img=chatImg;if(!text&&!img)return;
-  const sample=window.claude&&claude.use?await claude.use('sample'):null;
-  if(!sample){chat.push({role:'assistant',text:'El chat solo funciona dentro de claude.ai con tu sesión iniciada.'});renderChatLog();return}
-  chatImg=null;chatBusy=true;
-  chat.push({role:'user',text:(text||'Registra lo de esta foto')+(img?'\n(foto adjunta, no se guarda)':'')});
-  const pending={role:'assistant',text:'',pending:true};chat.push(pending);renderChatLog();
+/* ---------- IA (Gemini vía Firebase AI Logic) ---------- */
+const AI_MODELS=['gemini-3.6-flash','gemini-3.5-flash-lite'];let aiMi=0,_ai=null,aiHist=[],recState=null;
+async function aiLoad(){
+  if(_ai)return _ai;
+  if(!window.RumboAI)await new Promise((ok,ko)=>{const sc=document.createElement('script');sc.src='ai.js?v=1';sc.onload=ok;sc.onerror=()=>ko(new Error('No pude cargar la IA. Revisa tu internet.'));document.head.appendChild(sc)});
+  const R=window.RumboAI;_ai={R,ai:R.getAI(R.initializeApp(FB_CONFIG,'ai'),{backend:new R.GoogleAIBackend()})};return _ai;
+}
+async function aiGen(req,opts){
+  const {R,ai}=await aiLoad();
+  for(;;){
+    const model=R.getGenerativeModel(ai,{model:AI_MODELS[aiMi],...opts});
+    try{return (await model.generateContent(req)).response}
+    catch(e){const m=String(e&&e.message||e);if(aiMi<AI_MODELS.length-1&&/not found|404|not supported|unavailable|503/i.test(m)){aiMi++;continue}throw e}
+  }
+}
+function aiErr(e){const m=String(e&&e.message||e);console.warn('IA',m);
+  return /429|quota|exhausted/i.test(m)?'Llegamos al límite gratuito de la IA por ahora. Espera un minuto e intenta de nuevo.'
+   :/403|permission|API has not been used|disabled|SERVICE_DISABLED/i.test(m)?'La IA todavía no está activada en Firebase (Firebase AI Logic). Avísale al administrador.'
+   :/network|fetch|Failed to/i.test(m)?'Sin conexión. Revisa tu internet e intenta de nuevo.':'No pude responder. Intenta de nuevo.'}
+const b64=blob=>new Promise((ok,ko)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]);r.onerror=ko;r.readAsDataURL(blob)});
+function situacion(){
+  const s=settings(),ds=debts(),now=today().slice(0,7);
+  const keys=Object.keys(cache).filter(k=>/^m-\d{4}-\d{2}$/.test(k)&&k.slice(2)<now).sort().slice(-3);
+  const avg=f=>keys.length?r2(sum(keys,k=>tot(txOf(k),f))/keys.length):null;
+  const IB=r2(sum(s.incomes||[],i=>+i.amt)),FX=r2(sum(Object.values(s.fixed||{}),v=>+v)),VB=r2(sum(Object.keys(s.budgets||{}).filter(c=>!(s.fixed||{})[c]),c=>+s.budgets[c]));
+  const mins=r2(sum(ds.filter(d=>d.bal>0),d=>+d.min||0)),p=snowball(ds,+s.extra||0),cur=monthSummary('m-'+now);
+  return {moneda:'USD',ingresos_presupuestados_mes:IB,gastos_fijos_mes:FX,gastos_variables_presupuestados_mes:VB,pagos_minimos_deudas_mes:mins,extra_a_deudas_mes:+s.extra||0,
+    libre_segun_presupuesto_mes:r2(IB-FX-VB-mins-(+s.extra||0)),ofrenda_pct:s.ofrendaPct,
+    promedio_ultimos_meses:keys.length?{meses:keys.map(k=>k.slice(2)),ingresos:avg('ingreso'),gastos:avg('gasto'),pagos_deuda:avg('pago')}:'sin meses anteriores registrados',
+    mes_actual:{ingresos:cur.ingresos,gastos:cur.gastos,pagos_deuda:cur.pagos_deuda,queda:cur.queda},
+    deudas:ds.filter(d=>d.bal>0).map(d=>({nombre:d.name,saldo:d.bal,minimo:d.min,tasa:d.rate})),deuda_total:r2(sum(ds,d=>+d.bal||0)),
+    libre_de_deudas_en:p?(p.months?futureMonth(p.months):'ya'):'sin fecha (los pagos no cubren intereses)'};
+}
+function askConfirm(text){return new Promise(res=>{const i=chat.findIndex(m=>m.pending);const c={role:'confirm',text,state:'ask',resolve:res};if(i>=0)chat.splice(i,0,c);else chat.push(c);renderChatLog()})}
+function aiSys(){
   const s=settings(),ds=debts();
-  const SYS=`Eres el asistente financiero de la app Rumbo de ${pname()}, en Ecuador (dólares). Hoy es ${today()}. Responde en español, corto y directo, sin emojis.
-Tu trabajo: registrar sus movimientos con las herramientas, responder preguntas sobre su dinero con datos reales (consulta antes de responder, no inventes cifras) y ayudarle a salir de deudas y mejorar su relación con el dinero sin culpa.
+  return `Eres el asistente financiero de la app Rumbo de ${pname()}, en Ecuador (dólares). Hoy es ${today()}. Responde en español, corto, cálido y directo. Formato: solo **negritas** y saltos de línea.
+Tu trabajo:
+1) REGISTRAR: gastos, ingresos (incluye ingresos extra), pagos a deudas, deudas nuevas, correcciones y borrados, usando SIEMPRE las herramientas. La app le muestra al usuario una tarjeta para que autorice cada cambio: llama la herramienta directamente sin preguntar "¿lo registro?". Si responde que no autorizó, pregunta qué quiere corregir. Nunca digas que guardaste algo si la herramienta no respondió ok.
+2) FOTOS Y NOTAS DE VOZ: si llega la foto de un comprobante, factura, voucher o transferencia, extrae monto total, fecha, comercio y tipo, y registra. Un recibo de compra es UN gasto por el total. La foto no se guarda, solo los datos. Si llega una nota de voz, entiende lo que dice y actúa igual que con texto.
+3) CONSULTAS: responde con datos reales; consulta antes de responder y no inventes cifras.
+4) DECISIONES DE COMPRA ("¿vale la pena…?", "¿me compro…?"): primero llama situacion_financiera (y consultar_deudas si ayuda). Si falta el precio o la cuota, haz una estimación razonable y dila, o pregunta solo lo indispensable. Luego responde SIEMPRE con dos partes:
+**✅ Si decides que sí:** en qué escenario tiene sentido (por ejemplo, si lo actual falla mucho, si lo necesita para trabajar o generar ingresos, si lo paga sin endeudarse), con el efecto concreto en sus números: cuánto le quedaría libre al mes, cuántos meses más tardaría en salir de deudas.
+**❌ Si decides que no:** qué protege, con números: deudas actuales, total, pagos mínimos, cuánto libera y cuánto antes sale de deudas.
+Cierra con una línea: la decisión es suya. NUNCA digas "hazlo", "no lo hagas" ni "te recomiendo comprar/no comprar". Sé honesto con las cifras aunque no sean agradables.
 Categorías de gasto (usa exactamente una): ${s.cats.join(' | ')}.
 Deudas (id: nombre): ${ds.map(d=>d.id+': '+d.name).join(' | ')||'ninguna'}.
-Reglas: al registrar un ingreso la app separa sola el ${s.ofrendaPct}% de ofrenda; no la registres aparte. Un recibo de compra es un solo gasto por el total. Si falta el monto, pregúntalo; si la categoría es dudosa, elige la más lógica y dilo. Si no dice fecha, usa hoy. Tras registrar, confirma en una línea qué guardaste. Si un gasto parece impulsivo, puedes preguntar cómo se sintió, sin juzgar. No des asesoría de inversión.`;
-  const hist=chat.filter(m=>(m.role==='user'||m.role==='assistant')&&!m.pending&&m.text).slice(-12);
-  while(hist.length&&hist[0].role!=='user')hist.shift();
-  const msgs=hist.map((m,i)=>({role:m.role,content:(i===0?SYS+'\n\n---\n\n':'')+m.text}));
+Reglas: al registrar un ingreso la app separa sola el ${s.ofrendaPct}% de ofrenda${s.autoOfrenda?'':' (desactivado)'}; no la registres aparte. Si falta el monto, pregúntalo; si la categoría es dudosa, elige la más lógica y dilo. Si no dice fecha, usa hoy. Si un gasto parece impulsivo, puedes preguntar cómo se sintió, sin juzgar. No des asesoría de inversiones ni de trading. No pidas ni guardes números de tarjeta o cuenta.`;
+}
+async function sendChat(text,media){
+  if(chatBusy)return;text=String(text||'').trim();const img=chatImg;if(!text&&!img&&!media)return;
+  chatImg=null;chatBusy=true;
+  chat.push({role:'user',text:(text||(media?'🎤 Nota de voz':'Registra lo de esta foto'))+(img?'\n📷 foto adjunta (no se guarda)':'')});
+  const pending={role:'assistant',text:'',pending:true};chat.push(pending);renderChatLog();
+  const tools=chatTools();
+  const parts=[];
   try{
-    const opts={tools:chatTools(),modelTier:'default',cache:false,onText:({text:t})=>{pending.text=t;renderChatLog()}};
-    if(img){const lim=await sample.limits();if(lim&&lim.images)opts.images=[img]}
-    const r=await sample(msgs,opts);pending.text=(r&&r.text)||pending.text||'Listo.';
-  }catch(e){pending.text=e&&e.code==='not_granted'?'Necesito tu permiso para usar Claude en la app. Vuelve a intentarlo y acepta.':e&&e.code==='rate_limited'?'Demasiados mensajes seguidos. Espera un minuto.':(e&&e.text)||'No pude responder. Intenta de nuevo.'}
+    if(img)parts.push({inlineData:{mimeType:'image/jpeg',data:await b64(img)}});
+    if(media)parts.push({inlineData:{mimeType:media.type,data:await b64(media.blob)}});
+  }catch(e){pending.text='No pude leer el archivo.';pending.pending=false;chatBusy=false;renderChatLog();return}
+  parts.push({text:text||(media?'Esta es una nota de voz mía. Entiéndela y actúa.':'Registra lo de esta foto.')});
+  const start=aiHist.length;aiHist.push({role:'user',parts});
+  try{
+    const decl=[{functionDeclarations:tools.map(t=>({name:t.name,description:t.description,parameters:t.inputSchema&&Object.keys(t.inputSchema.properties||{}).length?t.inputSchema:undefined}))}];
+    let done=false;
+    for(let step=0;step<8&&!done;step++){
+      const r=await aiGen({contents:aiHist},{systemInstruction:aiSys(),tools:decl});
+      const c=(r.candidates&&r.candidates[0]&&r.candidates[0].content)||{role:'model',parts:[{text:''}]};
+      aiHist.push({role:'model',parts:c.parts||[{text:''}]});
+      const calls=(r.functionCalls&&r.functionCalls())||[];
+      if(!calls.length){let t='';try{t=r.text()}catch(e){}pending.text=t||pending.text||'Listo.';done=true;break}
+      const out=[];
+      for(const call of calls){
+        const t=tools.find(x=>x.name===call.name),args=call.args||{};let resp;
+        try{
+          if(!t)throw new Error('Herramienta desconocida');
+          if(t.confirm){const ok=await askConfirm(t.confirm(args));if(!ok){out.push({functionResponse:{name:call.name,response:{cancelado:true,motivo:'El usuario NO autorizó este cambio. No se guardó nada. Pregúntale qué quiere corregir.'}}});continue}}
+          resp=await t.execute(args);
+        }catch(e){resp={error:String(e&&e.message||e)}}
+        out.push({functionResponse:{name:call.name,response:resp&&typeof resp==='object'&&!Array.isArray(resp)?resp:{resultado:resp}}});
+      }
+      aiHist.push({role:'function',parts:out});renderChatLog();
+    }
+    if(!done)pending.text=pending.text||'Listo.';
+  }catch(e){pending.text=aiErr(e);aiHist.length=start}
+  // la foto y el audio no se conservan: se quitan del historial
+  for(const h of aiHist)if(h.parts)h.parts=h.parts.map(x=>x.inlineData?{text:'(archivo adjunto ya leído y descartado)'}:x);
+  if(aiHist.length>40)aiHist=aiHist.slice(-30),(()=>{while(aiHist.length&&!(aiHist[0].role==='user'&&aiHist[0].parts.some(x=>x.text&&!x.functionResponse)))aiHist.shift()})();
   pending.pending=false;chatBusy=false;renderChatLog();
+}
+/* ---------- Nota de voz: graba y convierte a WAV 16 kHz (el audio no se guarda) ---------- */
+async function toWav(blob){
+  const AC=window.AudioContext||window.webkitAudioContext;const ac=new AC();
+  try{
+    const buf=await new Promise((ok,ko)=>blob.arrayBuffer().then(ab=>{const p=ac.decodeAudioData(ab,ok,ko);if(p&&p.then)p.then(ok,ko)},ko));
+    const rate=16000,len=Math.ceil(buf.duration*rate),off=new OfflineAudioContext(1,len,rate),src=off.createBufferSource();src.buffer=buf;src.connect(off.destination);src.start();
+    const d=(await off.startRendering()).getChannelData(0),out=new DataView(new ArrayBuffer(44+d.length*2));
+    const w=(o,str)=>{for(let i=0;i<str.length;i++)out.setUint8(o+i,str.charCodeAt(i))};
+    w(0,'RIFF');out.setUint32(4,36+d.length*2,true);w(8,'WAVE');w(12,'fmt ');out.setUint32(16,16,true);out.setUint16(20,1,true);out.setUint16(22,1,true);out.setUint32(24,rate,true);out.setUint32(28,rate*2,true);out.setUint16(32,2,true);out.setUint16(34,16,true);w(36,'data');out.setUint32(40,d.length*2,true);
+    for(let i=0;i<d.length;i++){const v=Math.max(-1,Math.min(1,d[i]));out.setInt16(44+i*2,v<0?v*0x8000:v*0x7fff,true)}
+    return new Blob([out],{type:'audio/wav'});
+  }finally{ac.close&&ac.close()}
+}
+async function audioFile(f){
+  try{const wav=await toWav(f);return {blob:wav,type:'audio/wav'}}
+  catch(e){const t=(f.type||'').split(';')[0]||'audio/ogg';return {blob:f,type:/opus/.test(t)?'audio/ogg':t}}
+}
+async function toggleMic(){
+  if(recState){const r=recState;recState=null;r.timer&&clearTimeout(r.timer);r.rec.stop();renderChatLog();return}
+  if(chatBusy)return;
+  if(!navigator.mediaDevices||!window.MediaRecorder)return toast('Tu navegador no permite grabar aquí. Usa el micrófono del teclado.');
+  let stream;try{stream=await navigator.mediaDevices.getUserMedia({audio:true})}catch(e){return toast('Necesito permiso para usar el micrófono')}
+  const mt=['audio/mp4','audio/webm;codecs=opus','audio/webm'].find(t=>MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(t))||'';
+  const rec=new MediaRecorder(stream,mt?{mimeType:mt}:undefined),chunks=[];
+  rec.ondataavailable=e=>e.data&&e.data.size&&chunks.push(e.data);
+  rec.onstop=async()=>{stream.getTracks().forEach(t=>t.stop());const blob=new Blob(chunks,{type:rec.mimeType||mt||'audio/mp4'});chunks.length=0;
+    if(blob.size<1500)return toast('La nota quedó vacía');
+    const tx=$('#c-in'),v=tx?tx.value:'';if(tx)tx.value='';
+    const m=await audioFile(blob);sendChat(v,m)};
+  rec.start();recState={rec,timer:setTimeout(()=>{if(recState&&recState.rec===rec)toggleMic()},120000)};
+  renderChatLog();toast('Grabando… toca el micrófono otra vez para enviar');
 }
 
 function openSheet(html){$('#sheetIn').innerHTML=html;$('#sheet').hidden=false}
@@ -527,20 +650,17 @@ async function shrink(file){
 async function scanPhoto(file){
   form={scan:'busy',items:[]};sheetTx();
   try{
-    const sample=window.claude&&claude.use?await claude.use('sample'):null;
-    if(!sample)throw new Error('La lectura de fotos no está disponible aquí. Abre la app en claude.ai.');
-    const lim=await sample.limits();if(!lim||!lim.images)throw new Error('Tu cuenta no permite leer imágenes desde la app.');
     let blob=await shrink(file);
     const s=settings(),ds=debts();
     const prompt=`Lee la imagen adjunta (recibo, factura, captura de transferencia, voucher o estado de cuenta, en Ecuador, dólares) y extrae cada movimiento de dinero.
 Responde SOLO con JSON válido, sin texto extra: {"items":[{"type":"gasto"|"ingreso"|"pago","amt":numero,"date":"YYYY-MM-DD" o null,"merchant":"nombre corto del comercio o concepto","cat":"categoria","debt":"nombre de deuda o null"}]}
 Reglas: un recibo de compra es UN solo gasto por el TOTAL pagado (no cada producto). "cat" debe ser exactamente una de: ${s.cats.join(' | ')}. Si es un pago o abono a una tarjeta o préstamo, usa type "pago" y "debt" exactamente uno de: ${ds.map(d=>d.name).join(' | ')||'ninguna'}. Si es dinero recibido, type "ingreso". Si no hay montos legibles, items vacío. Hoy es ${today()}.`;
-    const r=await sample(prompt,{images:[blob],modelTier:'default'});blob=null;
-    const t=String(r&&r.text||'');const j=JSON.parse(t.slice(t.indexOf('{'),t.lastIndexOf('}')+1));
+    const r=await aiGen({contents:[{role:'user',parts:[{inlineData:{mimeType:'image/jpeg',data:await b64(blob)}},{text:prompt}]}]},{generationConfig:{responseMimeType:'application/json'}});blob=null;
+    let t='';try{t=String(r.text()||'')}catch(e){}const j=JSON.parse(t.slice(t.indexOf('{'),t.lastIndexOf('}')+1));
     const items=(Array.isArray(j.items)?j.items:[]).map(x=>{const type=['gasto','ingreso','pago'].includes(x.type)?x.type:'gasto';const d=ds.find(z=>z.name===x.debt);
       return {ok:true,type,amt:num(x.amt)||'',date:okDate(x.date),merchant:String(x.merchant||'').slice(0,60),cat:s.cats.includes(x.cat)?x.cat:'Otros',debt:d?d.id:(ds[0]&&ds[0].id)||''}}).filter(x=>x.amt>0);
     form={scan:'done',items};
-  }catch(e){form={scan:'done',items:[],err:e&&e.code==='not_granted'?'Necesitas permitir que la app use Claude para leer fotos.':e&&e.code==='rate_limited'?'Demasiadas lecturas seguidas. Intenta en un minuto.':(e&&e.message&&!/JSON|Unexpected/.test(e.message)?e.message:'No pude leer la imagen. Prueba con una foto más nítida o regístralo manual.')}}
+  }catch(e){form={scan:'done',items:[],err:e&&e.message&&/JSON|Unexpected/.test(e.message)?'No pude leer la imagen. Prueba con una foto más nítida o regístralo manual.':aiErr(e)}}
   if(!$('#sheet').hidden)sheetTx();
 }
 function saveScan(){
@@ -584,6 +704,7 @@ function saveDebt(id){
 document.addEventListener('input',e=>{if(wiz&&e.target.id&&/^w-a-/.test(e.target.id)){wizRead();const t=$('#w-tot');if(t)t.textContent='Total: '+money(wsum(wiz[['inF','inV','gF','gV'][wiz.step]]))}});
 document.addEventListener('change',e=>{
   if(e.target.id==='x-file'&&e.target.files&&e.target.files[0]){const f=e.target.files[0];e.target.value='';importExcel(f);return}
+  if(e.target.id==='c-photo'&&e.target.files&&e.target.files[0]&&/^audio\//.test(e.target.files[0].type||'')){const f=e.target.files[0];e.target.value='';const tx=$('#c-in'),v=tx?tx.value:'';if(tx)tx.value='';audioFile(f).then(m=>sendChat(v,m));return}
   if(e.target.id==='c-photo'&&e.target.files&&e.target.files[0]){const f=e.target.files[0];e.target.value='';shrink(f).then(b=>{chatImg=b;renderChatLog();toast('Foto lista: escribe algo o envía')},()=>toast('No pude abrir la foto'))}
   else if(e.target.id==='f-photo'&&e.target.files&&e.target.files[0]){const f=e.target.files[0];e.target.value='';scanPhoto(f)}
   else if(e.target.id&&e.target.id.startsWith('s-type-')&&form&&form.items){const i=+e.target.id.slice(7);form.items.forEach((x,j)=>{x.ok=$('#s-ok-'+j).checked;x.amt=$('#s-amt-'+j).value;x.date=$('#s-date-'+j).value});form.items[i].type=e.target.value;sheetTx()}
@@ -596,6 +717,8 @@ document.addEventListener('click',e=>{
   else if(a==='add'){form={type:'gasto',amt:'',cat:'Comida afuera',mood:'',debt:'',note:'',date:dateFor(monthKey)};sheetTx()}
   else if(a==='pick'){readForm();form[b.dataset.g]=form[b.dataset.g]===v&&b.dataset.g==='mood'?'':v;sheetTx()}
   else if(a==='sug')sendChat(v);
+  else if(a==='mic')toggleMic();
+  else if(a==='cfY'||a==='cfN'){const m=chat[+v];if(m&&m.state==='ask'){m.state=a==='cfY'?'yes':'no';const r=m.resolve;delete m.resolve;renderChatLog();r(a==='cfY')}}
   else if(a==='cat')catSheet(v);
   else if(a==='profile')sheetProfile(false);
   else if(a==='pgender'){sheetProfile.g=v;document.querySelectorAll('.pick').forEach(x=>x.classList.toggle('on',x.dataset.v===v))}
