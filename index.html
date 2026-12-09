@@ -91,6 +91,10 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 .monthnav b{font-size:18px;font-weight:600;text-transform:capitalize}
 .iconbtn{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:none;color:var(--ink);font-size:20px;cursor:pointer}
 .iconbtn[disabled]{opacity:.35}
+.inchat nav.tabs{display:none}.inchat .composer{bottom:0;padding-bottom:calc(env(safe-area-inset-bottom) + 10px)}
+.composer{flex-wrap:wrap}.attprev{flex-basis:100%;display:flex;align-items:center;gap:10px;background:var(--panel);border:1px solid var(--good);border-radius:12px;padding:8px 10px;font-size:14px;line-height:1.35}
+.attprev[hidden]{display:none}.attprev img{width:52px;height:52px;object-fit:cover;border-radius:8px;flex:none}.attprev .x{margin-left:auto;background:none;border:0;font-size:20px;color:var(--mute);cursor:pointer;padding:4px 8px}
+.chatback{background:none;border:0;color:var(--sky);font-weight:600;font-size:15px;padding:8px 0;cursor:pointer}
 nav.tabs{position:fixed;left:0;right:0;bottom:0;background:#f6f7f9;border-top:1px solid var(--line);z-index:5;padding:6px 8px calc(env(safe-area-inset-bottom) + 6px)}
 nav.tabs .in{max-width:560px;margin:0 auto;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:center}
 nav.tabs button{background:none;border:0;color:var(--mute);font-weight:600;font-size:12px;min-height:50px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;cursor:pointer}
@@ -404,7 +408,7 @@ function vAjustes(){
 }
 function render(){
   for(const v of ['inicio','presu','movs','deudas','aprende','chat'])$('#t-'+v).classList.toggle('on',v===view);
-  document.querySelector('.fab').hidden=view==='chat';
+  document.querySelector('.fab').hidden=view==='chat';document.body.classList.toggle('inchat',view==='chat');
   if(view==='chat'){if($('#chatlog'))renderChatLog();else{$('#main').innerHTML=vChat();renderChatLog()}return}
   const m=$('#main');m.innerHTML=view==='inicio'?vInicio():view==='movs'?vMovs():view==='deudas'?vDeudas():view==='reportes'?vReportes():view==='presu'?vPresu():view==='logros'?vLogros():view==='aprende'?vAprende():view==='usuarios'?vUsuarios():vAjustes();
 }
@@ -415,17 +419,22 @@ function note(t){const i=chat.findIndex(m=>m.pending);if(i>=0)chat.splice(i,0,{r
 const SUGS=['¿Vale la pena comprarme un carro?','Gasté $12.50 en Protinn','Pagué $289.12 a la Pacífico','Me entraron $2,214 de FGBS','¿Cuánto llevo gastado este mes?','¿Cuándo salgo de deudas si abono $300 extra?'];
 function vChat(){
   return `<div class="chatlog" id="chatlog" aria-live="polite"></div>
-  <form class="composer" id="composer"><label class="att" id="att" aria-label="Adjuntar foto"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><input type="file" accept="image/*,audio/*" id="c-photo"></label>
+  <button class="chatback" data-act="go" data-v="inicio">← Volver al inicio</button><form class="composer" id="composer"><div class="attprev" id="attprev" hidden></div><label class="att" id="att" aria-label="Adjuntar foto"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><input type="file" accept="image/*,audio/*" id="c-photo"></label>
   <textarea id="c-in" rows="1" placeholder="Escribe o graba una nota de voz…" aria-label="Mensaje"></textarea>
   <button type="button" class="mic" id="mic" data-act="mic" aria-label="Nota de voz"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
   <button class="send" aria-label="Enviar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></button></form>`;
 }
 function md(t){return esc(t).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/\n/g,'<br>')}
+let chatImgUrl=null;
+function setChatImg(b){if(chatImgUrl){URL.revokeObjectURL(chatImgUrl);chatImgUrl=null}chatImg=b||null;if(chatImg)chatImgUrl=URL.createObjectURL(chatImg)}
+function attPrev(){const el=$('#attprev'),tx=$('#c-in');if(!el)return;
+  if(chatImg){el.hidden=false;el.innerHTML=`<img src="${chatImgUrl}" alt="Foto adjunta"><div><b>✓ La imagen ha sido agregada correctamente.</b><br>Escribe la instrucción que deseas (por ejemplo: "gasto de supermercado") o toca enviar.</div><button type="button" class="x" data-act="rmImg" aria-label="Quitar foto">✕</button>`;if(tx)tx.placeholder='Escribe la instrucción para esta foto…'}
+  else{el.hidden=true;el.innerHTML='';if(tx)tx.placeholder=tx.dataset.ph||tx.placeholder}}
 function renderChatLog(){
   const log=$('#chatlog');if(!log)return;
   const intro=`<div class="msg a">Hola ${esc(profile&&profile.name?profile.name.split(' ')[0]:'')}. Cuéntame qué gastaste, qué te entró o qué pagaste, y lo registro (siempre te pido confirmación). Puedes escribirme, mandarme una nota de voz 🎤 o la foto de un comprobante 📷: la foto se lee y se descarta, solo guardo los datos. También puedes preguntarme si vale la pena una compra y te doy el análisis del sí y del no.</div>${chat.length?'':`<div class="sugs">${SUGS.map(s=>`<button class="chip" data-act="sug" data-v="${esc(s)}">${esc(s)}</button>`).join('')}</div>`}`;
   log.innerHTML=intro+chat.map((m,i)=>m.role==='confirm'?`<div class="msg cf ${m.state!=='ask'?'done':''}"><b>¿Lo hago?</b><br>${md(m.text)}${m.state==='ask'?`<div class="cfb"><button class="btn" data-act="cfY" data-v="${i}">Sí, hazlo</button><button class="btn ghost" data-act="cfN" data-v="${i}">Corregir</button></div>`:`<div class="cfs">${m.state==='yes'?'✓ Autorizado':'✕ No autorizado'}</div>`}</div>`:m.role==='tool'?`<div class="msg t">✓ ${esc(m.text)}</div>`:`<div class="msg ${m.role==='user'?'u':'a'}">${m.pending&&!m.text?'<span class="spin"></span>Pensando…':md(m.text)}</div>`).join('');
-  $('#att').classList.toggle('on',!!chatImg);const mc=$('#mic');if(mc)mc.classList.toggle('rec',!!recState);
+  $('#att').classList.toggle('on',!!chatImg);attPrev();const mc=$('#mic');if(mc)mc.classList.toggle('rec',!!recState);
   log.lastElementChild&&log.lastElementChild.scrollIntoView({block:'end'});
 }
 function monthSummary(k){
@@ -529,7 +538,7 @@ Reglas: al registrar un ingreso la app separa sola el ${s.ofrendaPct}% de ofrend
 }
 async function sendChat(text,media){
   if(chatBusy)return;text=String(text||'').trim();const img=chatImg;if(!text&&!img&&!media)return;
-  chatImg=null;chatBusy=true;
+  setChatImg(null);chatBusy=true;
   chat.push({role:'user',text:(text||(media?'🎤 Nota de voz':'Registra lo de esta foto'))+(img?'\n📷 foto adjunta (no se guarda)':'')});
   const pending={role:'assistant',text:'',pending:true};chat.push(pending);renderChatLog();
   const tools=chatTools();
@@ -642,11 +651,14 @@ function saveTx(){
   const s=settings();toast(tx.type==='ingreso'&&s.autoOfrenda?'Guardado · ofrenda '+money(r2(amt*s.ofrendaPct/100)):'Guardado');
 }
 async function shrink(file){
-  const bmp=await createImageBitmap(file);const k=Math.min(1,1600/Math.max(bmp.width,bmp.height));
-  const c=document.createElement('canvas');c.width=Math.round(bmp.width*k);c.height=Math.round(bmp.height*k);
-  c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);bmp.close&&bmp.close();
-  return await new Promise(r=>c.toBlob(r,'image/jpeg',0.8));
+  let src,w,h,cleanup=()=>{};
+  try{src=await createImageBitmap(file);w=src.width;h=src.height;cleanup=()=>src.close&&src.close()}
+  catch(e){const url=URL.createObjectURL(file);src=await new Promise((ok,ko)=>{const im=new Image();im.onload=()=>ok(im);im.onerror=()=>ko(new Error('img'));im.src=url});w=src.naturalWidth;h=src.naturalHeight;cleanup=()=>URL.revokeObjectURL(url)}
+  try{const k=Math.min(1,1600/Math.max(w,h));const c=document.createElement('canvas');c.width=Math.max(1,Math.round(w*k));c.height=Math.max(1,Math.round(h*k));
+    c.getContext('2d').drawImage(src,0,0,c.width,c.height);const b=await new Promise(r=>c.toBlob(r,'image/jpeg',0.8));if(!b)throw new Error('blob');return b}
+  finally{cleanup()}
 }
+
 async function scanPhoto(file){
   form={scan:'busy',items:[]};sheetTx();
   try{
@@ -705,7 +717,7 @@ document.addEventListener('input',e=>{if(wiz&&e.target.id&&/^w-a-/.test(e.target
 document.addEventListener('change',e=>{
   if(e.target.id==='x-file'&&e.target.files&&e.target.files[0]){const f=e.target.files[0];e.target.value='';importExcel(f);return}
   if(e.target.id==='c-photo'&&e.target.files&&e.target.files[0]&&/^audio\//.test(e.target.files[0].type||'')){const f=e.target.files[0];e.target.value='';const tx=$('#c-in'),v=tx?tx.value:'';if(tx)tx.value='';audioFile(f).then(m=>sendChat(v,m));return}
-  if(e.target.id==='c-photo'&&e.target.files&&e.target.files[0]){const f=e.target.files[0];e.target.value='';shrink(f).then(b=>{chatImg=b;renderChatLog();toast('Foto lista: escribe algo o envía')},()=>toast('No pude abrir la foto'))}
+  if(e.target.id==='c-photo'&&e.target.files&&e.target.files[0]){const f=e.target.files[0];e.target.value='';const tx=$('#c-in');if(tx&&!tx.dataset.ph)tx.dataset.ph=tx.placeholder;toast('Cargando foto…');shrink(f).then(b=>{setChatImg(b);renderChatLog();toast('✓ Imagen agregada. Escribe la instrucción que deseas.');const t=$('#c-in');t&&t.focus()},()=>toast('No pude abrir esa foto. Prueba con otra o tómala con la cámara.'))}
   else if(e.target.id==='f-photo'&&e.target.files&&e.target.files[0]){const f=e.target.files[0];e.target.value='';scanPhoto(f)}
   else if(e.target.id&&e.target.id.startsWith('s-type-')&&form&&form.items){const i=+e.target.id.slice(7);form.items.forEach((x,j)=>{x.ok=$('#s-ok-'+j).checked;x.amt=$('#s-amt-'+j).value;x.date=$('#s-date-'+j).value});form.items[i].type=e.target.value;sheetTx()}
 });
@@ -717,6 +729,7 @@ document.addEventListener('click',e=>{
   else if(a==='add'){form={type:'gasto',amt:'',cat:'Comida afuera',mood:'',debt:'',note:'',date:dateFor(monthKey)};sheetTx()}
   else if(a==='pick'){readForm();form[b.dataset.g]=form[b.dataset.g]===v&&b.dataset.g==='mood'?'':v;sheetTx()}
   else if(a==='sug')sendChat(v);
+  else if(a==='rmImg'){setChatImg(null);renderChatLog();toast('Foto quitada')}
   else if(a==='mic')toggleMic();
   else if(a==='cfY'||a==='cfN'){const m=chat[+v];if(m&&m.state==='ask'){m.state=a==='cfY'?'yes':'no';const r=m.resolve;delete m.resolve;renderChatLog();r(a==='cfY')}}
   else if(a==='cat')catSheet(v);
