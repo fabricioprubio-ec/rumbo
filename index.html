@@ -1192,9 +1192,9 @@ firebase.initializeApp(FB_CONFIG);
 fbAuth=firebase.auth();const fs=firebase.firestore();
 try{fs.enablePersistence({synchronizeTabs:true}).catch(()=>{})}catch(e){}
 $('#gLogin').addEventListener('click',async()=>{const p=new firebase.auth.GoogleAuthProvider();p.setCustomParameters({prompt:'select_account'});$('#loginMsg').textContent='';
-  try{await fbAuth.signInWithPopup(p)}catch(e){if(['auth/popup-blocked','auth/operation-not-supported-in-this-environment','auth/web-storage-unsupported'].includes(e.code)){try{await fbAuth.signInWithRedirect(p)}catch(e2){showLogin('No se pudo iniciar sesión ('+e2.code+').')}}else if(e.code!=='auth/popup-closed-by-user'&&e.code!=='auth/cancelled-popup-request')showLogin('No se pudo iniciar sesión ('+e.code+').')}});
+  try{await fbAuth.signInWithPopup(p)}catch(e){if(e.code==='auth/popup-blocked')showLogin('Tu navegador bloqueó la ventana de Google. En iPhone: Ajustes → Apps → Safari → desactiva "Bloquear ventanas emergentes" y vuelve a tocar el botón.');else if(['auth/operation-not-supported-in-this-environment','auth/web-storage-unsupported'].includes(e.code))showLogin('Abre este enlace directamente en Safari o Chrome (no dentro de WhatsApp) y vuelve a intentar.')else if(e.code!=='auth/popup-closed-by-user'&&e.code!=='auth/cancelled-popup-request')showLogin('No se pudo iniciar sesión ('+e.code+').')}});
 $('#gOut').addEventListener('click',()=>fbAuth.signOut().then(()=>showLogin('')));
-fbAuth.getRedirectResult().catch(e=>showLogin('No se pudo iniciar sesión ('+e.code+').'));
+fbAuth.getRedirectResult().catch(()=>{});
 fbAuth.onAuthStateChanged(async u=>{
   if(!u){showLogin('');return}
   const email=(u.email||'').toLowerCase();isOwner=email===ADMIN;
