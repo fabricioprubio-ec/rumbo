@@ -491,8 +491,8 @@ function chatTools(){
 const AI_MODELS=['gemini-3.6-flash','gemini-3.5-flash-lite'];let aiMi=0,_ai=null,aiHist=[],recState=null;
 async function aiLoad(){
   if(_ai)return _ai;
-  if(!window.RumboAI)await new Promise((ok,ko)=>{const sc=document.createElement('script');sc.src='ai.js?v=1';sc.onload=ok;sc.onerror=()=>ko(new Error('No pude cargar la IA. Revisa tu internet.'));document.head.appendChild(sc)});
-  const R=window.RumboAI;_ai={R,ai:R.getAI(R.initializeApp(FB_CONFIG,'ai'),{backend:new R.GoogleAIBackend()})};return _ai;
+  if(!window.RumboAI)await new Promise((ok,ko)=>{const sc=document.createElement('script');sc.src='ai.js?v=2';sc.onload=ok;sc.onerror=()=>ko(new Error('No pude cargar la IA. Revisa tu internet.'));document.head.appendChild(sc)});
+  const R=window.RumboAI,app=R.initializeApp(FB_CONFIG,'ai');R.initializeAppCheck(app,{provider:new R.ReCaptchaV3Provider('6LfidkQuAAAAAJnsRhz6eySC-8i3asaFWc2u3eBO'),isTokenAutoRefreshEnabled:true});_ai={R,ai:R.getAI(app,{backend:new R.GoogleAIBackend()})};return _ai;
 }
 async function aiGen(req,opts){
   const {R,ai}=await aiLoad();
