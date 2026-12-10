@@ -503,7 +503,8 @@ async function aiGen(req,opts){
   }
 }
 function aiErr(e){const m=String(e&&e.message||e);console.warn('IA',m);
-  return /429|quota|exhausted/i.test(m)?'Llegamos al límite gratuito de la IA por ahora. Espera un minuto e intenta de nuevo.'
+  return /App Check|401/i.test(m)?'El chat con IA aún no está habilitado (falta un ajuste de seguridad en Firebase). Mientras tanto registra con el botón +.'
+   :/429|quota|exhausted/i.test(m)?'Llegamos al límite gratuito de la IA por ahora. Espera un minuto e intenta de nuevo.'
    :/403|permission|API has not been used|disabled|SERVICE_DISABLED/i.test(m)?'La IA todavía no está activada en Firebase (Firebase AI Logic). Avísale al administrador.'
    :/network|fetch|Failed to/i.test(m)?'Sin conexión. Revisa tu internet e intenta de nuevo.':'No pude responder. Intenta de nuevo.'}
 const b64=blob=>new Promise((ok,ko)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]);r.onerror=ko;r.readAsDataURL(blob)});
