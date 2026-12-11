@@ -569,7 +569,7 @@ async function sendChat(text,media){
         }catch(e){resp={error:String(e&&e.message||e)}}
         out.push({functionResponse:{name:call.name,response:resp&&typeof resp==='object'&&!Array.isArray(resp)?resp:{resultado:resp}}});
       }
-      aiHist.push({role:'function',parts:out});renderChatLog();
+      aiHist.push({role:'user',parts:out});renderChatLog();
     }
     if(!done)pending.text=pending.text||'Listo.';
   }catch(e){pending.text=aiErr(e);aiHist.length=start}

@@ -4,6 +4,6 @@ const app0=R.initializeApp({apiKey:"AIzaSyCj9yWJQSDtbKNNWPNA2OyOPerCGarxMaA",aut
 const decl=[{functionDeclarations:[{name:'registrar_movimientos',description:'Guarda movimientos',parameters:{type:'object',properties:{items:{type:'array',items:{type:'object',properties:{tipo:{type:'string',enum:['gasto','ingreso','pago']},monto:{type:'number'},categoria:{type:'string'},sentimiento:{type:'string',enum:['necesario','disfrute','arrepiento']}},required:['tipo','monto']}}},required:['items']}},{name:'situacion_financiera',description:'Situación'}]}];
 for(const m of ['gemini-3.6-flash','gemini-3.5-flash-lite']){try{const model=R.getGenerativeModel(ai,{model:m,systemInstruction:'Registra con la herramienta. Categorías: Comida afuera | Otros',tools:decl});
 const hist=[{role:'user',parts:[{text:'Gasté 12.50 en almuerzo hoy'}]}];let r=(await model.generateContent({contents:hist})).response;const calls=r.functionCalls();
-hist.push({role:'model',parts:r.candidates[0].content.parts});hist.push({role:'function',parts:calls.map(c=>({functionResponse:{name:c.name,response:{ok:true}}}))});
+hist.push({role:'model',parts:r.candidates[0].content.parts});hist.push({role:'user',parts:calls.map(c=>({functionResponse:{name:c.name,response:{ok:true}}}))});
 const r2=(await model.generateContent({contents:hist})).response;o.textContent+='\n'+m+' OK calls='+JSON.stringify(calls)+' final='+r2.text();}catch(e){o.textContent+='\n'+m+' ERR '+e.message}}
 o.textContent+='\nFIN';})();</script>
