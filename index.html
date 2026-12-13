@@ -657,9 +657,12 @@ function sheetTx(){
     openSheet(`<div class="sheet-h"><b>Leer foto</b><button class="linkbtn" data-act="close">Cerrar</button></div>
     ${f.scan==='busy'?`<p class="hint"><span class="spin"></span>Leyendo la imagen… la foto no se guarda.</p>`:
     it.length?`<p class="hint">Revisa y corrige antes de guardar. La foto ya se descartó.</p>${it.map((x,i)=>`<div class="scan"><label class="check" style="margin:0"><input type="checkbox" id="s-ok-${i}" ${x.ok?'checked':''}> <b>${esc(x.merchant||'Movimiento')}</b></label>
-      <div class="grid2"><div><label class="f" for="s-amt-${i}">${x.type==='deuda'?'Saldo que debes':'Monto'}</label><input class="in" id="s-amt-${i}" inputmode="decimal" value="${esc(x.amt)}"></div><div><label class="f" for="s-date-${i}">Fecha</label><input class="in" type="date" id="s-date-${i}" value="${esc(x.date)}"></div></div>
-      <div class="grid2"><div><label class="f" for="s-type-${i}">Tipo</label><select class="in" id="s-type-${i}">${[['gasto','Gasto'],['ingreso','Ingreso'],['pago','Pago deuda'],['deuda','Saldo de deuda (estado de cuenta)']].map(([k,l])=>`<option value="${k}" ${x.type===k?'selected':''}>${l}</option>`).join('')}</select></div>
-      <div><label class="f" for="s-cat-${i}">${x.type==='pago'||x.type==='deuda'?'Deuda':'Categoría'}</label>${x.type==='deuda'?`<select class="in" id="s-cat-${i}"><option value="">➕ Nueva: ${esc(x.merchant||'deuda')}</option>${debts().map(d=>`<option value="${esc(d.id)}" ${x.debt===d.id&&x.debtMatch?'selected':''}>Actualizar: ${esc(d.name)}</option>`).join('')}</select>`:x.type==='pago'?`<select class="in" id="s-cat-${i}">${ds.map(d=>`<option value="${esc(d.id)}" ${x.debt===d.id?'selected':''}>${esc(d.name)}</option>`).join('')}</select>`:catSelect('s-cat-'+i,x.cat)}</div></div>${x.type==='deuda'?`<div class="grid2"><div><label class="f" for="s-min-${i}">Pago mínimo</label><input class="in" id="s-min-${i}" inputmode="decimal" value="${esc(x.min||'')}"></div><div><label class="f" for="s-rate-${i}">Tasa anual %</label><input class="in" id="s-rate-${i}" inputmode="decimal" value="${esc(x.rate||'')}" placeholder="opcional"></div></div><p class="hint" style="margin:6px 0 0">Esto no es un gasto: guarda cuánto debes en esa tarjeta o préstamo.</p>`:''}</div>`).join('')}
+      <div class="grid2"><div><label class="f" for="s-amt-${i}">${x.type==='deuda'&&x.mode!=='pago'?'Saldo que debes':'Monto'}</label><input class="in" id="s-amt-${i}" inputmode="decimal" value="${esc(x.amt)}"></div><div><label class="f" for="s-date-${i}">Fecha</label><input class="in" type="date" id="s-date-${i}" value="${esc(x.date)}"></div></div>
+      <div class="grid2"><div><label class="f" for="s-type-${i}">Tipo</label><select class="in" id="s-type-${i}">${[['gasto','Gasto'],['ingreso','Ingreso'],['deuda','Deuda']].map(([k,l])=>`<option value="${k}" ${x.type===k?'selected':''}>${l}</option>`).join('')}</select></div>
+      ${x.type==='deuda'?`<div><label class="f" for="s-mode-${i}">¿Qué es?</label><select class="in" id="s-mode-${i}"><option value="saldo" ${x.mode!=='pago'?'selected':''}>Registrar deuda</option><option value="pago" ${x.mode==='pago'?'selected':''}>Pago a la deuda</option></select></div></div>
+      <label class="f" for="s-cat-${i}">${x.mode==='pago'?'¿A qué deuda pagaste?':'Deuda'}</label><select class="in" id="s-cat-${i}">${x.mode==='pago'?(debts().length?debts().map(d=>`<option value="${esc(d.id)}" ${x.debt===d.id?'selected':''}>${esc(d.name)}</option>`).join(''):'<option value="">Primero registra la deuda</option>'):`<option value="">➕ Nueva: ${esc(x.merchant||'deuda')}</option>${debts().map(d=>`<option value="${esc(d.id)}" ${x.debt===d.id&&x.debtMatch?'selected':''}>Actualizar saldo: ${esc(d.name)}</option>`).join('')}`}</select>
+      ${x.mode!=='pago'?`<div class="grid2"><div><label class="f" for="s-min-${i}">Pago mínimo</label><input class="in" id="s-min-${i}" inputmode="decimal" value="${esc(x.min||'')}"></div><div><label class="f" for="s-rate-${i}">Tasa anual %</label><input class="in" id="s-rate-${i}" inputmode="decimal" value="${esc(x.rate||'')}" placeholder="opcional"></div></div>`:''}`
+      :`<div><label class="f" for="s-cat-${i}">Categoría</label>${catSelect('s-cat-'+i,x.cat)}</div></div>`}</div>`).join('')}
       <div class="btns"><button class="btn ghost" data-act="add">Manual</button><button class="btn" data-act="saveScan">Guardar ${it.length>1?'todo':''}</button></div>`
     :`<div class="empty"><p>${esc(f.err||'No encontré montos en la imagen.')}</p><button class="btn ghost" data-act="add">Registrar manual</button></div>`}`);
     return;
@@ -669,11 +672,11 @@ function sheetTx(){
     <label class="f">¿En qué meta?</label><div class="chips">${gl.map(g=>`<button class="chip ${f.goal===g.id?'on':''}" data-act="pick" data-g="goal" data-v="${esc(g.id)}">🎯 ${esc(g.name)}</button>`).join('')}${gl.length?'':'<button class="chip" data-act="quickGoal" data-v="Fondo de emergencia">🎯 Crear "Fondo de emergencia"</button>'}<button class="chip" data-act="newGoalTx" style="border-style:dashed;color:var(--sky)">+ Nueva meta</button></div>`
    :f.type==='gasto'?`<label class="f">Categoría</label><div class="chips">${s.cats.map(c=>`<button class="chip ${f.cat===c?'on':''}" data-act="pick" data-g="cat" data-v="${esc(c)}">${esc(c)}</button>`).join('')}<button class="chip" data-act="newCatTx" style="border-style:dashed;color:var(--sky)">+ Nueva categoría</button></div>
     <label class="f">¿Cómo te sentiste con este gasto?</label><div class="chips">${MOODS.map(([k,l])=>`<button class="chip ${f.mood===k?'on':''}" data-act="pick" data-g="mood" data-v="${k}">${l}</button>`).join('')}</div>`
-   :f.type==='pago'?(ds.length?`<label class="f">¿Qué deuda pagaste?</label><div class="chips">${ds.map(d=>`<button class="chip ${f.debt===d.id?'on':''}" data-act="pick" data-g="debt" data-v="${esc(d.id)}">${esc(d.name)}</button>`).join('')}</div>`:`<div class="empty"><p>Primero agrega tus deudas.</p><button class="btn ghost" data-act="debt">Agregar deuda</button></div>`)
+   :f.type==='pago'?`<div class="chips" style="margin-top:12px"><button class="chip on">Pago a una deuda</button><button class="chip" data-act="debt">+ Registrar deuda nueva</button></div>`+(ds.length?`<label class="f">¿Qué deuda pagaste?</label><div class="chips">${ds.map(d=>`<button class="chip ${f.debt===d.id?'on':''}" data-act="pick" data-g="debt" data-v="${esc(d.id)}">${esc(d.name)}</button>`).join('')}</div>`:`<div class="empty"><p>Primero agrega tus deudas.</p><button class="btn ghost" data-act="debt">Agregar deuda</button></div>`)
    :(s.autoOfrenda&&s.ofrendaPct>0?`<p class="hint">Se separará el ${esc(s.ofrendaPct)}% como ofrenda automáticamente.</p>`:'');
   openSheet(`<div class="sheet-h"><b>${f.editId?'Editar movimiento':'Registrar'}</b><button class="linkbtn" data-act="close">Cerrar</button></div>
   ${f.editId?'':`<label class="photo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Registrar con foto del recibo<input type="file" accept="image/*" id="f-photo"></label>`}
-  <div class="seg">${[['gasto','Gasto'],['ingreso','Ingreso'],['pago','Pago deuda'],['ahorro','Ahorro']].map(([k,l])=>`<button class="${f.type===k?'on':''}" data-act="pick" data-g="type" data-v="${k}">${l}</button>`).join('')}</div>
+  <div class="seg">${[['gasto','Gasto'],['ingreso','Ingreso'],['pago','Deuda'],['ahorro','Ahorro']].map(([k,l])=>`<button class="${f.type===k?'on':''}" data-act="pick" data-g="type" data-v="${k}">${l}</button>`).join('')}</div>
   <input class="amt" id="f-amt" inputmode="decimal" placeholder="$0.00" aria-label="Monto" value="${esc(f.amt)}">
   ${body}
   <div class="grid2"><div><label class="f" for="f-note">${f.type==='ingreso'?'De dónde viene':'Nota'}</label><input class="in" id="f-note" maxlength="80" value="${esc(f.note)}" placeholder="${f.type==='ingreso'?'FGBS, Airbnb…':'Opcional'}"></div>
@@ -724,22 +727,23 @@ Reglas: un recibo de compra es UN solo gasto por el TOTAL pagado (no cada produc
     const r=await aiGen({contents:[{role:'user',parts:[{inlineData:{mimeType:'image/jpeg',data:await b64(blob)}},{text:prompt}]}]},{generationConfig:{responseMimeType:'application/json'}});blob=null;
     let t='';try{t=String(r.text()||'')}catch(e){}const j=JSON.parse(t.slice(t.indexOf('{'),t.lastIndexOf('}')+1));
     const items=(Array.isArray(j.items)?j.items:[]).map(x=>{const type=['gasto','ingreso','pago','deuda'].includes(x.type)?x.type:'gasto';const nm=String(x.debt||x.merchant||'').toLowerCase();const d=ds.find(z=>z.name===x.debt)||(type==='deuda'?ds.find(z=>nm&&(z.name.toLowerCase().includes(nm)||nm.includes(z.name.toLowerCase().split(' ')[0]))):null);
-      return {ok:true,type,min:num(x.min)||'',rate:num(x.rate)||'',debtMatch:!!d,amt:num(x.amt)||'',date:okDate(x.date),merchant:String(x.merchant||'').slice(0,60),cat:s.cats.includes(x.cat)?x.cat:'Otros',debt:d?d.id:(ds[0]&&ds[0].id)||''}}).filter(x=>x.amt>0);
+      return {ok:true,type:type==='pago'?'deuda':type,mode:type==='pago'?'pago':'saldo',min:num(x.min)||'',rate:num(x.rate)||'',debtMatch:!!d,amt:num(x.amt)||'',date:okDate(x.date),merchant:String(x.merchant||'').slice(0,60),cat:s.cats.includes(x.cat)?x.cat:'Otros',debt:d?d.id:(ds[0]&&ds[0].id)||''}}).filter(x=>x.amt>0);
     form={scan:'done',items};
   }catch(e){form={scan:'done',items:[],err:e&&e.message&&/JSON|Unexpected/.test(e.message)?'No pude leer la imagen. Prueba con una foto más nítida o regístralo manual.':aiErr(e)}}
   if(!$('#sheet').hidden)sheetTx();
 }
 function saveScan(){
-  const list=[];
-  form.items.forEach((x,i)=>{if(!$('#s-ok-'+i).checked)return;const amt=num($('#s-amt-'+i).value);if(!(amt>0))return;const type=$('#s-type-'+i).value,cv=$('#s-cat-'+i).value;
-    list.push({id:newId(),type,amt,cat:type==='gasto'?(x.type==='pago'?'Otros':cv):type==='ingreso'?'Ingreso':'Deuda',note:x.merchant,date:okDate($('#s-date-'+i).value),mood:'',debt:type==='pago'&&x.type==='pago'?cv:''})});
-  let nd=0;form.items.forEach((x,i)=>{if(!$('#s-ok-'+i).checked||$('#s-type-'+i).value!=='deuda')return;const bal=num($('#s-amt-'+i).value);if(!(bal>=0))return;const id=$('#s-cat-'+i).value,mn=num(($('#s-min-'+i)||{}).value),rt=num(($('#s-rate-'+i)||{}).value);nd++;
-    mutate('debts',o=>{o.list=[...(o.list||[])];const j=o.list.findIndex(d=>d.id===id);if(j>=0){const d={...o.list[j],bal:r2(bal)};d.orig=Math.max(+d.orig||0,d.bal);if(mn>0)d.min=r2(mn);if(rt>0)d.rate=rt;o.list[j]=d}else o.list.push({id:newId(),name:(x.merchant||'Deuda').slice(0,40),bal:r2(bal),orig:r2(bal),min:mn>0?r2(mn):0,rate:rt>0?rt:0,note:'Desde estado de cuenta '+okDate($('#s-date-'+i).value)});return o},{list:[]})});
-  for(let i=list.length-1;i>=0;i--)if(list[i].type==='deuda')list.splice(i,1);
-  if(nd&&!list.length){closeSheet();toast(nd===1?'Deuda guardada':'Deudas guardadas: '+nd);return}
-  if(list.some(t=>t.type==='pago'&&!t.debt))return toast('Cambia el tipo y elige la deuda');
-  if(!list.length)return toast('Nada seleccionado');
-  closeSheet();addTxs(list);toast(list.length===1?'Guardado':'Guardados '+list.length+' movimientos');
+  const list=[];let nd=0,bad=0;
+  form.items.forEach((x,i)=>{if(!$('#s-ok-'+i).checked)return;const amt=num($('#s-amt-'+i).value);if(!(amt>=0))return;const type=$('#s-type-'+i).value,cv=$('#s-cat-'+i).value,date=okDate($('#s-date-'+i).value);
+    if(type==='deuda'){const mode=($('#s-mode-'+i)||{}).value||'saldo';
+      if(mode==='pago'){if(!cv||!(amt>0)){bad++;return}list.push({id:newId(),type:'pago',amt,cat:'Deuda',note:x.merchant,date,mood:'',debt:cv});return}
+      const mn=num(($('#s-min-'+i)||{}).value),rt=num(($('#s-rate-'+i)||{}).value);nd++;
+      mutate('debts',o=>{o.list=[...(o.list||[])];const j=o.list.findIndex(d=>d.id===cv);if(j>=0){const d={...o.list[j],bal:r2(amt)};d.orig=Math.max(+d.orig||0,d.bal);if(mn>0)d.min=r2(mn);if(rt>0)d.rate=rt;o.list[j]=d}else o.list.push({id:newId(),name:(x.merchant||'Deuda').slice(0,40),kind:'tarjeta',bal:r2(amt),orig:r2(amt),min:mn>0?r2(mn):0,rate:rt>0?rt:0,note:'Desde estado de cuenta '+date});return o},{list:[]});return}
+    if(!(amt>0))return;list.push({id:newId(),type,amt,cat:type==='gasto'?cv:'Ingreso',note:x.merchant,date,mood:'',debt:''})});
+  if(bad)return toast('Elige a qué deuda corresponde el pago');
+  if(!list.length&&!nd)return toast('Nada seleccionado');
+  closeSheet();if(list.length)addTxs(list);
+  toast([nd?(nd===1?'Deuda registrada':nd+' deudas registradas'):'',list.length?(list.length===1?'1 movimiento guardado':list.length+' movimientos guardados'):''].filter(Boolean).join(' · '));
 }
 function catHist(c){
   const ks=[];let [y,m]=monthKey.slice(2).split('-').map(Number);for(let i=0;i<6;i++){ks.unshift('m-'+y+'-'+String(m).padStart(2,'0'));m--;if(!m){m=12;y--}}
@@ -789,7 +793,7 @@ document.addEventListener('change',e=>{
   if(e.target.id==='c-photo'&&e.target.files&&e.target.files[0]&&/^audio\//.test(e.target.files[0].type||'')){const f=e.target.files[0];e.target.value='';const tx=$('#c-in'),v=tx?tx.value:'';if(tx)tx.value='';audioFile(f).then(m=>sendChat(v,m));return}
   if(e.target.id==='c-photo'&&e.target.files&&e.target.files[0]){const f=e.target.files[0];e.target.value='';const tx=$('#c-in');if(tx&&!tx.dataset.ph)tx.dataset.ph=tx.placeholder;toast('Cargando foto…');shrink(f).then(b=>{setChatImg(b);renderChatLog();toast('✓ Imagen agregada. Escribe la instrucción que deseas.');const t=$('#c-in');t&&t.focus()},()=>toast('No pude abrir esa foto. Prueba con otra o tómala con la cámara.'))}
   else if(e.target.id==='f-photo'&&e.target.files&&e.target.files[0]){const f=e.target.files[0];e.target.value='';scanPhoto(f)}
-  else if(e.target.id&&e.target.id.startsWith('s-type-')&&form&&form.items){const i=+e.target.id.slice(7);form.items.forEach((x,j)=>{x.ok=$('#s-ok-'+j).checked;x.amt=$('#s-amt-'+j).value;x.date=$('#s-date-'+j).value});form.items[i].type=e.target.value;sheetTx()}
+  else if(e.target.id&&/^s-(type|mode)-/.test(e.target.id)&&form&&form.items){const i=+e.target.id.split('-')[2];form.items.forEach((x,j)=>{x.ok=$('#s-ok-'+j).checked;x.amt=$('#s-amt-'+j).value;x.date=$('#s-date-'+j).value;const m=$('#s-min-'+j),r=$('#s-rate-'+j);if(m)x.min=m.value;if(r)x.rate=r.value});if(e.target.id.startsWith('s-type-'))form.items[i].type=e.target.value;else form.items[i].mode=e.target.value;sheetTx()}
 });
 document.addEventListener('click',e=>{
   const b=e.target.closest('[data-act]');
