@@ -376,10 +376,10 @@ function sheetIncome(id){
 }
 function vMovs(){
   const tx=[...txOf(monthKey)].sort((a,b)=>b.date.localeCompare(a.date));const dn=Object.fromEntries(debts().map(d=>[d.id,d.name]));
-  const rows=tx.map(t=>{const title=t.type==='ahorro'?(t.dir==='out'?'Retiro de ':'Ahorro → ')+goalName(t.goal):t.type==='pago'?'Pago: '+(dn[t.debt]||'deuda'):t.type==='ingreso'?(t.note||'Ingreso'):t.cat;const sub=[+t.date.slice(8)+' '+MESES.at(+t.date.slice(5,7)-1).slice(0,3),t.type!=='ingreso'&&t.note?t.note:'',t.mood?(MOODS.find(m=>m[0]===t.mood)||['',''])[1]:''].filter(Boolean).join(' · ');
+  const rows=tx.map(t=>{const title=t.type==='ahorro'?(t.dir==='out'?'Retiro de ':'Ahorro → ')+goalName(t.goal):t.type==='pago'?'Deuda · '+(dn[t.debt]||''):t.type==='ingreso'?(t.note||'Ingreso'):t.cat;const sub=[+t.date.slice(8)+' '+MESES.at(+t.date.slice(5,7)-1).slice(0,3),t.type!=='ingreso'&&t.note?t.note:'',t.mood?(MOODS.find(m=>m[0]===t.mood)||['',''])[1]:''].filter(Boolean).join(' · ');
     const col=t.type==='ahorro'?'#0d9488':t.type==='ingreso'?'#16a34a':t.type==='pago'?'#7c3aed':settings().fixed[t.cat]?'#2563eb':'#d97706';
     return `<div class="row"><div class="tap" data-act="editTx" data-v="${esc(t.id)}" style="flex:1;cursor:pointer" role="button" aria-label="Editar ${esc(title)}"><span class="dot" style="background:${col}"></span>${esc(title)} <span class="mute" style="font-size:13px">✎</span><div class="sub" style="padding-left:16px">${esc(sub)}</div></div><div style="display:flex;align-items:center;gap:4px"><span class="num ${t.type==='ingreso'?'good':''}" style="${t.type==='pago'?'color:#7c3aed':t.type==='ahorro'?'color:#0d9488':''}">${t.type==='ingreso'||(t.type==='ahorro'&&t.dir==='out')?'+':'-'}${money(t.amt)}</span><button class="linkbtn" data-act="del" data-v="${esc(t.id)}" aria-label="Borrar">✕</button></div></div>`}).join('');
-  return `${monthNav()}<div class="legend"><span><span class="dot" style="background:#16a34a"></span>Ingreso</span><span><span class="dot" style="background:#2563eb"></span>Fijo</span><span><span class="dot" style="background:#d97706"></span>Variable</span><span><span class="dot" style="background:#7c3aed"></span>Pago deuda</span><span><span class="dot" style="background:#0d9488"></span>Ahorro</span></div>${rows||`<div class="empty"><p>No hay movimientos en ${esc(monthName(monthKey))}.</p><button class="btn" data-act="add">Registrar el primero</button></div>`}
+  return `${monthNav()}<div class="legend"><span><span class="dot" style="background:#16a34a"></span>Ingreso</span><span><span class="dot" style="background:#2563eb"></span>Fijo</span><span><span class="dot" style="background:#d97706"></span>Variable</span><span><span class="dot" style="background:#7c3aed"></span>Deuda</span><span><span class="dot" style="background:#0d9488"></span>Ahorro</span></div>${rows||`<div class="empty"><p>No hay movimientos en ${esc(monthName(monthKey))}.</p><button class="btn" data-act="add">Registrar el primero</button></div>`}
   <div class="btns"><button class="btn ghost" data-act="xlexp">Exportar a Excel</button>${tx.length?'<button class="btn ghost" data-act="csv">Copiar mes</button>':''}</div>`;
 }
 function vDeudas(){
@@ -497,7 +497,7 @@ function chatTools(){
       note('Corregido: '+(n.type==='pago'?'pago':n.cat)+' '+money(n.amt));return {ok:true}}},
    {name:'registrar_movimientos',description:'Guarda uno o varios movimientos. La ofrenda del % configurado se separa sola al registrar un ingreso: NO la registres aparte.',
     inputSchema:{type:'object',properties:{items:{type:'array',items:{type:'object',properties:{tipo:{type:'string',enum:['gasto','ingreso','pago','ahorro','retiro_ahorro']},meta:{type:'string',description:'Solo para ahorro/retiro_ahorro: nombre de la meta de ahorro'},monto:{type:'number'},categoria:{type:'string',description:'Solo para gasto; una de las categorías existentes'},deuda_id:{type:'string',description:'Solo para pago'},fecha:{type:'string',description:'YYYY-MM-DD'},nota:{type:'string'},sentimiento:{type:'string',enum:['necesario','disfrute','arrepiento']}},required:['tipo','monto']}}},required:['items']},
-    confirm:x=>{const ds=debts();return ((x&&x.items)||[]).map(i=>`• ${i.tipo==='ingreso'?'Ingreso':i.tipo==='pago'?'Pago a deuda':'Gasto'} **${money(+i.monto||0)}** · ${esc(i.tipo==='pago'?((ds.find(d=>d.id===i.deuda_id)||{}).name||i.deuda_id||''):i.tipo==='ingreso'?(i.nota||'ingreso'):(i.categoria||'Otros'))} · ${esc(okDate(i.fecha))}${i.nota&&i.tipo!=='ingreso'?' · '+esc(i.nota):''}`).join('\n')},
+    confirm:x=>{const ds=debts();return ((x&&x.items)||[]).map(i=>`• ${i.tipo==='ingreso'?'Ingreso':i.tipo==='pago'?'Deuda':'Gasto'} **${money(+i.monto||0)}** · ${esc(i.tipo==='pago'?((ds.find(d=>d.id===i.deuda_id)||{}).name||i.deuda_id||''):i.tipo==='ingreso'?(i.nota||'ingreso'):(i.categoria||'Otros'))} · ${esc(okDate(i.fecha))}${i.nota&&i.tipo!=='ingreso'?' · '+esc(i.nota):''}`).join('\n')},
     execute(inp){const ds=debts(),cats=settings().cats,list=[],out=[];
       for(const x of (inp&&inp.items)||[]){const amt=r2(x.monto);if(!(amt>0))continue;const type=['gasto','ingreso','pago','ahorro','retiro_ahorro'].includes(x.tipo)?x.tipo:'gasto';if(type==='ahorro'||type==='retiro_ahorro'){const gl=goals(),q=String(x.meta||'').toLowerCase();const g=gl.find(z=>z.name.toLowerCase()===q)||gl.find(z=>q&&z.name.toLowerCase().includes(q))||(gl.length===1?gl[0]:null);if(!g)throw new Error('Meta de ahorro no encontrada. Metas: '+(gl.map(z=>z.name).join(', ')||'ninguna; pide al usuario crear una en Presupuesto → Ahorro'));list.push({id:newId(),type:'ahorro',amt,cat:'Ahorro',note:String(x.nota||'').slice(0,80),date:okDate(x.fecha),mood:'',debt:'',goal:g.id,dir:type==='retiro_ahorro'?'out':'in'});out.push((type==='ahorro'?'ahorro ':'retiro ')+money(amt)+' '+g.name);continue}
         let debt='';if(type==='pago'){const d=ds.find(z=>z.id===x.deuda_id)||ds.find(z=>z.name.toLowerCase().includes(String(x.deuda_id||'').toLowerCase()));if(!d)throw new Error('Deuda no encontrada: '+x.deuda_id);debt=d.id}
@@ -774,7 +774,7 @@ function sheetDebt(id,kindO){
   ${k==='tarjeta'?`<div class="grid2"><div><label class="f" for="d-limit">Cupo de la tarjeta</label><input class="in" id="d-limit" inputmode="decimal" placeholder="Opcional" value="${esc(d.limit||'')}"></div><div><label class="f" for="d-cut">Día de corte</label><input class="in" id="d-cut" inputmode="numeric" placeholder="Ej. 13" value="${esc(d.cutDay||'')}"></div></div>`:''}
   <div class="grid2"><div><label class="f" for="d-pay">Día máximo de pago</label><input class="in" id="d-pay" inputmode="numeric" placeholder="Ej. 28" value="${esc(d.payDay||'')}"></div><div></div></div>
   <label class="f" for="d-note">Nota</label><input class="in" id="d-note" maxlength="100" value="${esc(d.note||'')}" placeholder="Fecha de pago, cupo…">
-  <p class="hint">Para registrar un abono, usa “+” → Pago deuda: el saldo baja solo.</p>
+  <p class="hint">Para registrar un abono, usa “+” → Deuda: el saldo baja solo.</p>
   <div class="btns">${id?`<button class="btn danger" data-act="delDebt" data-v="${esc(id)}">Eliminar</button>`:''}<button class="btn" data-act="saveDebt" data-v="${esc(id||'')}">Guardar</button></div>`);
 }
 function saveDebt(id){
@@ -1135,13 +1135,13 @@ function loadXLSX(){
   XLSXlib=new Promise((res,rej)=>{const sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';sc.onload=()=>res(window.XLSX);sc.onerror=()=>{XLSXlib=null;rej(new Error('No pude cargar el lector de Excel'))};document.head.appendChild(sc)});
   return XLSXlib;
 }
-const TIPOS={gasto:'Gasto',ingreso:'Ingreso',pago:'Pago deuda',ahorro:'Ahorro'};
+const TIPOS={gasto:'Gasto',ingreso:'Ingreso',pago:'Deuda',ahorro:'Ahorro'};
 function buildWorkbook(X,template){
   const s=settings(),dn=Object.fromEntries(debts().map(d=>[d.id,d.name]));
   const moods=Object.fromEntries(MOODS);
   const months=Object.keys(cache).filter(k=>/^m-\d{4}-\d{2}$/.test(k)).sort();
-  const mov=[['Fecha (AAAA-MM-DD)','Tipo (Gasto / Ingreso / Pago deuda)','Categoría o deuda','Monto','Nota','Sentimiento (Necesario / Lo disfruté / Me arrepiento)']];
-  if(template)mov.push([today(),'Gasto','Supermercado',25.5,'Ejemplo: compras de la semana','Necesario'],[today(),'Ingreso','Ingreso',2000,'Sueldo',''],[today(),'Pago deuda','Tarjeta X',150,'Abono','']);
+  const mov=[['Fecha (AAAA-MM-DD)','Tipo (Gasto / Ingreso / Deuda)','Categoría o deuda','Monto','Nota','Sentimiento (Necesario / Lo disfruté / Me arrepiento)']];
+  if(template)mov.push([today(),'Gasto','Supermercado',25.5,'Ejemplo: compras de la semana','Necesario'],[today(),'Ingreso','Ingreso',2000,'Sueldo',''],[today(),'Deuda','Tarjeta X',150,'Abono','']);
   else for(const k of months)for(const t of [...txOf(k)].sort((a,b)=>a.date.localeCompare(b.date)))mov.push([t.date,TIPOS[t.type]||t.type,t.type==='pago'?(dn[t.debt]||'Deuda'):t.cat,t.amt,t.note||'',moods[t.mood]||'']);
   const pre=[['Tipo (Ingreso fijo / Ingreso variable / Gasto fijo / Gasto variable)','Nombre','Monto mensual']];
   if(template)pre.push(['Ingreso fijo','Sueldo',2000],['Gasto fijo','Arriendo',600],['Gasto variable','Transporte',50]);
@@ -1151,7 +1151,7 @@ function buildWorkbook(X,template){
   const wb=X.utils.book_new();
   const add=(name,rows,w)=>{const ws=X.utils.aoa_to_sheet(rows);ws['!cols']=w.map(x=>({wch:x}));X.utils.book_append_sheet(wb,ws,name)};
   add('Movimientos',mov,[14,22,26,10,36,20]);add('Presupuesto',pre,[24,26,14]);add('Deudas',deu,[26,14,14,12,30]);
-  if(template)add('Instrucciones',[['Cómo usar esta plantilla'],['1. Llena la hoja Movimientos: una fila por gasto, ingreso o pago de deuda.'],['2. Tipo: Gasto, Ingreso o Pago deuda. En Pago deuda, escribe el nombre de la deuda tal como está en la hoja Deudas.'],['3. Presupuesto y Deudas son opcionales: si los llenas, reemplazan tu plan actual.'],['4. Borra las filas de ejemplo antes de importar.'],['5. En Rumbo: Ajustes → Importar desde Excel.']],[90]);
+  if(template)add('Instrucciones',[['Cómo usar esta plantilla'],['1. Llena la hoja Movimientos: una fila por gasto, ingreso o pago de deuda.'],['2. Tipo: Gasto, Ingreso o Deuda. En Deuda, escribe el nombre de la deuda tal como está en la hoja Deudas.'],['3. Presupuesto y Deudas son opcionales: si los llenas, reemplazan tu plan actual.'],['4. Borra las filas de ejemplo antes de importar.'],['5. En Rumbo: Ajustes → Importar desde Excel.']],[90]);
   return X.write(wb,{bookType:'xlsx',type:'array'});
 }
 async function exportExcel(template){
@@ -1181,7 +1181,7 @@ async function importExcel(file){
     const tx=[],errors=[],newCats=new Set(),cats=settings().cats;
     rowsOf(movS).forEach((r,i)=>{
       const date=cellDate(r[0]),tn=norm(r[1]),amt=num(r[3]);
-      const type=tn.startsWith('ing')?'ingreso':tn.startsWith('pag')?'pago':tn.startsWith('gas')||!tn?'gasto':null;
+      const type=tn.startsWith('ing')?'ingreso':tn.startsWith('pag')||tn.startsWith('deu')?'pago':tn.startsWith('gas')||!tn?'gasto':null;
       if(!date||!type||!(amt>0)){errors.push(i+2);return}
       const name=String(r[2]||'').trim();let cat=type==='gasto'?(name||'Otros'):type==='ingreso'?'Ingreso':'Deuda',debt='';
       if(type==='pago'){const d=ds.find(z=>norm(z.name)===norm(name))||ds.find(z=>norm(z.name).includes(norm(name))&&name);if(!d){errors.push(i+2);return}debt=d.id}
