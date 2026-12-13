@@ -1227,8 +1227,31 @@ function buildWorkbook(X,template){
   if(template)add('Instrucciones',[['Cómo usar esta plantilla'],['1. Llena la hoja Movimientos: una fila por gasto, ingreso o pago de deuda.'],['2. Tipo: Gasto, Ingreso o Deuda. En Deuda, escribe el nombre de la deuda tal como está en la hoja Deudas.'],['3. Presupuesto y Deudas son opcionales: si los llenas, reemplazan tu plan actual.'],['4. Borra las filas de ejemplo antes de importar.'],['5. En Rumbo: Ajustes → Importar desde Excel.']],[90]);
   return X.write(wb,{bookType:'xlsx',type:'array'});
 }
+/* ---------- Excel con diseño (plantilla con dashboards y gráficos) ---------- */
+function loadXL(){return window.RumboXL?Promise.resolve(window.RumboXL):new Promise((ok,ko)=>{const sc=document.createElement('script');sc.src='xl.js?v=1';sc.onload=()=>ok(window.RumboXL);sc.onerror=()=>ko(new Error('xl'));document.head.appendChild(sc)})}
+const cap=t=>t.charAt(0).toUpperCase()+t.slice(1);
+function guessGroup(c,s){if(s.groups&&s.groups[c])return s.groups[c];if(/ahorro|inversi/i.test(c))return 'Ahorro';if(s.fixed[c]>0)return 'Necesidades';
+  return /super|mercado|comida en casa|transporte|gasolina|luz|agua|internet|tel[eé]f|m[eé]dic|salud|fisio|farmac|comisi|seguro|ofrenda|diezmo|cuota|arriendo|al[ií]cuota|limpieza|educa|colegio|pensi[oó]n|bus|uber/i.test(c)?'Necesidades':'Deseos'}
+async function buildRumboXlsx(){
+  const XL=await loadXL(),r=await fetch('rumbo-template.xlsx?v=1');if(!r.ok)throw new Error('tpl');const tpl=await r.arrayBuffer();
+  const s=settings(),ds=debts(),gl=goals(),dn=Object.fromEntries(ds.map(d=>[d.id,d.name])),ML={necesario:'Necesario',disfrute:'Lo disfruté',arrepiento:'Me arrepiento'};
+  const tx=allTx().sort((a,b)=>a.date.localeCompare(b.date));
+  const movs=tx.map(t=>({date:t.date,type:t.type==='ingreso'?'Ingreso':t.type==='pago'?'Deuda':t.type==='ahorro'?(t.dir==='out'?'Retiro':'Ahorro'):'Gasto',
+    cat:t.type==='pago'?(dn[t.debt]||'Deuda'):t.type==='ahorro'?goalName(t.goal):t.type==='ingreso'?(t.note||'Ingreso'):t.cat,amt:+t.amt,note:t.type==='ingreso'?'':(t.note||''),mood:ML[t.mood]||''}));
+  const first=tx.length?tx[0].date.slice(0,7):curKey.slice(2),months=[];let [y,m]=first.split('-').map(Number);const [cy,cm]=curKey.slice(2).split('-').map(Number);
+  while(y<cy||(y===cy&&m<=cm)){months.push({label:cap(MESES[m-1])+' '+y,key:y*100+m});m++;if(m>12){m=1;y++}}
+  const [vy,vm]=monthKey.slice(2).split('-').map(Number);const d=new Date();
+  const D={stamp:((profile&&profile.name)||'')+' · generado el '+pad(d.getDate())+'/'+pad(d.getMonth()+1)+'/'+d.getFullYear(),year:vy,monthLabel:cap(MESES[vm-1])+' '+vy,months:months.reverse(),movs,
+    incomes:incomes().map(i=>({name:i.name,kind:i.kind==='variable'?'Variable':'Fijo',amt:+i.amt||0})),
+    cats:s.cats.map(c=>({name:c,tipo:s.fixed[c]>0?'Fijo':'Variable',grupo:guessGroup(c,s),amt:+(s.fixed[c]||s.budgets[c]||0)})),
+    debts:ds.map(x=>({name:x.name,kind:x.kind==='prestamo'?'Préstamo':x.kind==='otra'?'Otra':'Tarjeta de crédito',bal:+x.bal||0,min:+x.min||0,rate:+x.rate||0,limit:+x.limit||0,orig:Math.max(+x.orig||0,+x.bal||0)})),
+    goals:gl.map(g=>({name:g.name,target:+g.target||0}))};
+  D.lists=[...s.cats,...ds.map(x=>x.name),...gl.map(g=>g.name)];
+  return await XL.fill(XL.JSZip,tpl,D);
+}
+async function excelBytes(){try{return await buildRumboXlsx()}catch(e){console.warn('Excel con diseño falló, uso el simple',e);const X=await loadXLSX();return new Uint8Array(buildWorkbook(X,false))}}
 async function exportExcel(template,mail){
-  if(mail){try{const X=await loadXLSX();const buf=buildWorkbook(X,false),name='Rumbo-'+today()+'.xlsx',em=(fbAuth&&fbAuth.currentUser&&fbAuth.currentUser.email)||'';
+  if(mail){try{toast('Preparando tu Excel…');const buf=await excelBytes(),name='Rumbo-'+today()+'.xlsx',em=(fbAuth&&fbAuth.currentUser&&fbAuth.currentUser.email)||'';
     const file=new File([buf],name,{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
     if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:'Rumbo · mis finanzas',text:'Mi Excel de Rumbo al '+today()+(em?' — enviar a '+em:'')});toast('Elige Mail o Gmail y envíalo a '+(em||'tu correo'));return}
     const url=URL.createObjectURL(file);const a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),4000);
@@ -1237,7 +1260,7 @@ async function exportExcel(template,mail){
    catch(e){if(e&&e.name==='AbortError')return;toast('No se pudo preparar el Excel')}return}
   try{
     const dl=window.claude&&claude.use?await claude.use('downloads'):null;
-    if(!dl){const X=await loadXLSX();const buf=buildWorkbook(X,template);const url=URL.createObjectURL(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));const a=document.createElement('a');a.href=url;a.download=template?'Rumbo-plantilla.xlsx':'Rumbo-'+today()+'.xlsx';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(url);a.remove()},3000);return toast('Excel descargado')}
+    if(!dl){if(!template)toast('Preparando tu Excel…');const X=template?await loadXLSX():null;const buf=template?buildWorkbook(X,true):await excelBytes();const url=URL.createObjectURL(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));const a=document.createElement('a');a.href=url;a.download=template?'Rumbo-plantilla.xlsx':'Rumbo-'+today()+'.xlsx';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(url);a.remove()},3000);return toast('Excel descargado')}
     const X=await loadXLSX();const buf=buildWorkbook(X,template);
     const r=await dl.save({filename:template?'Rumbo-plantilla.xlsx':'Rumbo-'+today()+'.xlsx',data:new Blob([buf])});
     toast(r&&r.status==='delivered'?'Archivo enviado':'Excel descargado');
