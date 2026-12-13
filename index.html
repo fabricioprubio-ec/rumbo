@@ -300,6 +300,20 @@ function budgetBlock(s,tx,ds){
 }
 const incomes=()=>(settings().incomes||[]);
 function received(it,tx){const k=String(it.name||'').toLowerCase().split(/\s+/)[0];return sum(tx.filter(t=>t.type==='ingreso'&&k&&String(t.note||'').toLowerCase().includes(k)),t=>t.amt)}
+function vCategorias(){
+  const s=settings(),g=txOf(monthKey).filter(t=>t.type==='gasto'),S=sum(g,t=>t.amt);
+  const names=[...new Set([...s.cats,...g.map(t=>t.cat)])];
+  const rows=names.map(c=>{const sp=r2(sum(g.filter(t=>t.cat===c),t=>t.amt)),n=g.filter(t=>t.cat===c).length,b=+(s.fixed[c]||s.budgets[c]||0);return {c,sp,n,b}}).sort((a,b)=>b.sp-a.sp||a.c.localeCompare(b.c));
+  const used=rows.filter(r=>r.sp>0),idle=rows.filter(r=>!(r.sp>0));
+  const top=used.length?used[0].sp:0;
+  const row=r=>`<div class="row tap" data-act="cat" data-v="${esc(r.c)}" role="button"><div>${esc(r.c)}<div class="sub">${r.n} ${r.n===1?'gasto':'gastos'}${S?' · '+Math.round(r.sp/S*100)+'% del total':''}${r.b?' · presupuesto '+money(r.b):''}</div></div><div class="num ${r.b&&r.sp>r.b?'pink':''}">${money(r.sp)}</div><div class="bar"><i class="${r.b&&r.sp>r.b?'over':''}" style="width:${(r.b?Math.min(100,r.sp/r.b*100):(top?r.sp/top*100:0)).toFixed(1)}%"></i></div></div>`;
+  return `<button class="chatback" data-act="go" data-v="presu">← Volver a presupuesto</button><h2 style="margin-top:4px">Gasto por categoría</h2>${monthNav()}
+  <div class="figs"><div class="c-var"><span class="lbl">Total gastado</span><b>${money(S)}</b></div><div><span class="lbl">Categorías con gasto</span><b>${used.length}</b></div></div>
+  <p class="hint">Toca una categoría para ver cada gasto, editarlo y cómo ha ido en los últimos meses.</p>
+  ${used.map(row).join('')||'<div class="empty"><p>Aún no hay gastos este mes.</p></div>'}
+  ${idle.length?`<details style="margin-top:14px"><summary class="hint" style="cursor:pointer">Sin gastos este mes (${idle.length})</summary>${idle.map(row).join('')}</details>`:''}
+  <div class="btns"><button class="btn ghost" data-act="newCat">+ Agregar categoría</button></div>`;
+}
 function vPresu(){
   const s=settings(),tx=txOf(monthKey),ds=debts(),inc=incomes();
   const fx=Object.keys(s.fixed).filter(c=>s.fixed[c]>0),vr=Object.keys(s.budgets).filter(c=>!s.fixed[c]&&s.budgets[c]>0);
@@ -310,7 +324,7 @@ function vPresu(){
   const bal=IB-T-mins,p=T?S/T:0,over=S>T;
   const irow=i=>{const r=received(i,tx),ok=r>=+i.amt-0.01;return `<div class="row tap" data-act="inc" data-v="${esc(i.id)}"><div>${esc(i.name)}<div class="sub">${ok?'Recibido':r?'Recibido '+money(r):'Por recibir'}</div></div><div style="display:flex;gap:6px;align-items:center"><span class="num ${ok?'good':''}">${money(+i.amt)}</span>${ok||monthKey<curKey?'':`<button class="btn ghost sm" data-act="recv" data-v="${esc(i.id)}">Recibí</button>`}</div></div>`};
   const brow=(c,b)=>{const sp=sum(g.filter(t=>t.cat===c),t=>t.amt);return `<div class="row tap" data-act="cat" data-v="${esc(c)}"><div>${esc(c)}<div class="sub">Gastado ${money(sp)}</div></div><div class="num ${sp>b?'pink':''}">${money(b)}</div><div class="bar"><i class="${sp>b?'over':''}" style="width:${Math.min(100,b?sp/b*100:0).toFixed(1)}%"></i></div></div>`};
-  return `<section class="hero">${ring(p,'del presupuesto gastado',over?'#dc2626':'#2563eb')}<div><div class="lbl">${over?'Te pasaste por':'Te quedan por gastar'}</div><div class="big ${over?'pink':''}">${money(Math.abs(T-S))}</div><div class="hint">Gastado ${money(S)} de ${money(T)}</div></div></section>
+  return `<div class="btns" style="margin:4px 0 10px"><button class="btn" data-act="go" data-v="categorias">📊 Ver gasto por categoría</button></div><section class="hero">${ring(p,'del presupuesto gastado',over?'#dc2626':'#2563eb')}<div><div class="lbl">${over?'Te pasaste por':'Te quedan por gastar'}</div><div class="big ${over?'pink':''}">${money(Math.abs(T-S))}</div><div class="hint">Gastado ${money(S)} de ${money(T)}</div></div></section>
   ${monthNav()}
   <div class="figs"><div class="c-inc"><span class="lbl">Recibido este mes</span><b>${money(IR)}</b></div><div class="c-var"><span class="lbl">Gastado</span><b>${money(S)}</b></div><div class="c-debt"><span class="lbl">Pagado a deudas</span><b>${money(pag)}</b></div><div><span class="lbl">Disponible real</span><b class="${IR-S-pag<-0.004?'pink':''}">${money(IR-S-pag)}</b></div></div>
   <div class="legend"><span><span class="dot" style="background:#16a34a"></span>Ingresos</span><span><span class="dot" style="background:#2563eb"></span>Gastos fijos</span><span><span class="dot" style="background:#d97706"></span>Gastos variables</span><span><span class="dot" style="background:#7c3aed"></span>Deudas</span></div>
@@ -410,7 +424,7 @@ function render(){
   for(const v of ['inicio','presu','movs','deudas','aprende','chat'])$('#t-'+v).classList.toggle('on',v===view);
   document.querySelector('.fab').hidden=view==='chat';document.body.classList.toggle('inchat',view==='chat');
   if(view==='chat'){if($('#chatlog'))renderChatLog();else{$('#main').innerHTML=vChat();renderChatLog()}return}
-  const m=$('#main');m.innerHTML=view==='inicio'?vInicio():view==='movs'?vMovs():view==='deudas'?vDeudas():view==='reportes'?vReportes():view==='presu'?vPresu():view==='logros'?vLogros():view==='aprende'?vAprende():view==='usuarios'?vUsuarios():vAjustes();
+  const m=$('#main');m.innerHTML=view==='inicio'?vInicio():view==='movs'?vMovs():view==='deudas'?vDeudas():view==='reportes'?vReportes():view==='presu'?vPresu():view==='logros'?vLogros():view==='aprende'?vAprende():view==='usuarios'?vUsuarios():view==='categorias'?vCategorias():vAjustes();
 }
 
 /* ---------- Chat ---------- */
@@ -697,13 +711,20 @@ function saveScan(){
   if(!list.length)return toast('Nada seleccionado');
   closeSheet();addTxs(list);toast(list.length===1?'Guardado':'Guardados '+list.length+' movimientos');
 }
+function catHist(c){
+  const ks=[];let [y,m]=monthKey.slice(2).split('-').map(Number);for(let i=0;i<6;i++){ks.unshift('m-'+y+'-'+String(m).padStart(2,'0'));m--;if(!m){m=12;y--}}
+  const v=ks.map(k=>r2(sum(txOf(k).filter(t=>t.type==='gasto'&&t.cat===c),t=>t.amt))),mx=Math.max(...v,0);if(!(mx>0))return '';
+  const avg=r2(sum(v.slice(0,5),x=>x)/Math.max(1,v.slice(0,5).filter(x=>x>0).length||1));
+  return `<div style="display:flex;align-items:flex-end;gap:6px;height:90px;margin:10px 0 4px">${v.map((x,i)=>`<div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%"><span style="font-size:10px;color:var(--mute)">${x?Math.round(x):''}</span><i style="display:block;width:100%;border-radius:6px 6px 2px 2px;background:${i===5?'var(--sky)':'#cbd5e1'};height:${(x/mx*64).toFixed(0)}px;min-height:${x?3:0}px"></i><span style="font-size:11px;color:var(--mute)">${MESES.at(+ks[i].slice(7)-1).slice(0,3)}</span></div>`).join('')}</div><p class="hint" style="margin-top:0">Últimos 6 meses${avg?' · promedio anterior '+money(avg):''}</p>`;
+}
 function catSheet(c){
   const s=settings(),tx=txOf(monthKey).filter(t=>t.type==='gasto'&&t.cat===c).sort((a,b)=>a.date.localeCompare(b.date));
   const total=sum(tx,t=>t.amt),b=+(s.fixed[c]||s.budgets[c]||0);
   openSheet(`<div class="sheet-h"><b>${esc(c)}</b><button class="linkbtn" data-act="close">Cerrar</button></div>
   <p class="hint" style="margin-top:0;text-transform:capitalize">${esc(monthName(monthKey))}</p>
   <div class="figs"><div><span class="lbl">Gastado</span><b class="${b&&total>b?'pink':''}">${money(total)}</b></div><div><span class="lbl">${s.fixed[c]?'Monto fijo':'Presupuesto'}</span><b>${b?money(b):'—'}</b></div></div>
-  ${tx.length?tx.map(t=>`<div class="row"><div>${esc(t.note||c)}<div class="sub">${+t.date.slice(8)} ${MESES.at(+t.date.slice(5,7)-1)}${t.mood?' · '+(MOODS.find(m=>m[0]===t.mood)||['',''])[1]:''}</div></div><div class="num">${money(t.amt)}</div></div>`).join(''):'<div class="empty"><p>Sin gastos en esta categoría este mes.</p></div>'}
+  ${catHist(c)}
+  ${tx.length?tx.map(t=>`<div class="row tap" data-act="editTx" data-v="${esc(t.id)}" role="button"><div>${esc(t.note||c)} <span class="mute" style="font-size:13px">✎</span><div class="sub">${+t.date.slice(8)} ${MESES.at(+t.date.slice(5,7)-1)}${t.mood?' · '+(MOODS.find(m=>m[0]===t.mood)||['',''])[1]:''}</div></div><div class="num">${money(t.amt)}</div></div>`).join(''):'<div class="empty"><p>Sin gastos en esta categoría este mes.</p></div>'}
   <div class="btns"><button class="btn" data-act="addcat" data-v="${esc(c)}">Registrar en ${esc(c)}</button></div>`);
 }
 function sheetDebt(id){
