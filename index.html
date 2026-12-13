@@ -345,7 +345,7 @@ function vMovs(){
   const tx=[...txOf(monthKey)].sort((a,b)=>b.date.localeCompare(a.date));const dn=Object.fromEntries(debts().map(d=>[d.id,d.name]));
   const rows=tx.map(t=>{const title=t.type==='pago'?'Pago: '+(dn[t.debt]||'deuda'):t.type==='ingreso'?(t.note||'Ingreso'):t.cat;const sub=[+t.date.slice(8)+' '+MESES.at(+t.date.slice(5,7)-1).slice(0,3),t.type!=='ingreso'&&t.note?t.note:'',t.mood?(MOODS.find(m=>m[0]===t.mood)||['',''])[1]:''].filter(Boolean).join(' · ');
     const col=t.type==='ingreso'?'#16a34a':t.type==='pago'?'#7c3aed':settings().fixed[t.cat]?'#2563eb':'#d97706';
-    return `<div class="row"><div><span class="dot" style="background:${col}"></span>${esc(title)}<div class="sub" style="padding-left:16px">${esc(sub)}</div></div><div style="display:flex;align-items:center;gap:4px"><span class="num ${t.type==='ingreso'?'good':''}" style="${t.type==='pago'?'color:#7c3aed':''}">${t.type==='ingreso'?'+':'-'}${money(t.amt)}</span><button class="linkbtn" data-act="del" data-v="${esc(t.id)}" aria-label="Borrar">✕</button></div></div>`}).join('');
+    return `<div class="row"><div class="tap" data-act="editTx" data-v="${esc(t.id)}" style="flex:1;cursor:pointer" role="button" aria-label="Editar ${esc(title)}"><span class="dot" style="background:${col}"></span>${esc(title)} <span class="mute" style="font-size:13px">✎</span><div class="sub" style="padding-left:16px">${esc(sub)}</div></div><div style="display:flex;align-items:center;gap:4px"><span class="num ${t.type==='ingreso'?'good':''}" style="${t.type==='pago'?'color:#7c3aed':''}">${t.type==='ingreso'?'+':'-'}${money(t.amt)}</span><button class="linkbtn" data-act="del" data-v="${esc(t.id)}" aria-label="Borrar">✕</button></div></div>`}).join('');
   return `${monthNav()}<div class="legend"><span><span class="dot" style="background:#16a34a"></span>Ingreso</span><span><span class="dot" style="background:#2563eb"></span>Fijo</span><span><span class="dot" style="background:#d97706"></span>Variable</span><span><span class="dot" style="background:#7c3aed"></span>Pago deuda</span></div>${rows||`<div class="empty"><p>No hay movimientos en ${esc(monthName(monthKey))}.</p><button class="btn" data-act="add">Registrar el primero</button></div>`}
   <div class="btns"><button class="btn ghost" data-act="xlexp">Exportar a Excel</button>${tx.length?'<button class="btn ghost" data-act="csv">Copiar mes</button>':''}</div>`;
 }
@@ -632,14 +632,26 @@ function sheetTx(){
     <label class="f">¿Cómo te sentiste con este gasto?</label><div class="chips">${MOODS.map(([k,l])=>`<button class="chip ${f.mood===k?'on':''}" data-act="pick" data-g="mood" data-v="${k}">${l}</button>`).join('')}</div>`
    :f.type==='pago'?(ds.length?`<label class="f">¿Qué deuda pagaste?</label><div class="chips">${ds.map(d=>`<button class="chip ${f.debt===d.id?'on':''}" data-act="pick" data-g="debt" data-v="${esc(d.id)}">${esc(d.name)}</button>`).join('')}</div>`:`<div class="empty"><p>Primero agrega tus deudas.</p><button class="btn ghost" data-act="debt">Agregar deuda</button></div>`)
    :(s.autoOfrenda&&s.ofrendaPct>0?`<p class="hint">Se separará el ${esc(s.ofrendaPct)}% como ofrenda automáticamente.</p>`:'');
-  openSheet(`<div class="sheet-h"><b>Registrar</b><button class="linkbtn" data-act="close">Cerrar</button></div>
-  <label class="photo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Registrar con foto del recibo<input type="file" accept="image/*" id="f-photo"></label>
+  openSheet(`<div class="sheet-h"><b>${f.editId?'Editar movimiento':'Registrar'}</b><button class="linkbtn" data-act="close">Cerrar</button></div>
+  ${f.editId?'':`<label class="photo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Registrar con foto del recibo<input type="file" accept="image/*" id="f-photo"></label>`}
   <div class="seg">${[['gasto','Gasto'],['ingreso','Ingreso'],['pago','Pago deuda']].map(([k,l])=>`<button class="${f.type===k?'on':''}" data-act="pick" data-g="type" data-v="${k}">${l}</button>`).join('')}</div>
   <input class="amt" id="f-amt" inputmode="decimal" placeholder="$0.00" aria-label="Monto" value="${esc(f.amt)}">
   ${body}
   <div class="grid2"><div><label class="f" for="f-note">${f.type==='ingreso'?'De dónde viene':'Nota'}</label><input class="in" id="f-note" maxlength="80" value="${esc(f.note)}" placeholder="${f.type==='ingreso'?'FGBS, Airbnb…':'Opcional'}"></div>
   <div><label class="f" for="f-date">Fecha</label><input class="in" type="date" id="f-date" value="${esc(f.date)}"></div></div>
   <div class="btns"><button class="btn wide" data-act="saveTx">Guardar</button></div>`);
+}
+function editTx(k,id,n){
+  const old=txOf(k).find(x=>x.id===id);if(!old)return toast('No encontré ese movimiento');
+  const k2='m-'+n.date.slice(0,7);
+  if(old.type==='pago')applyDebt(old.debt,old.amt);
+  if(n.type==='pago')applyDebt(n.debt,-n.amt);
+  // si es un ingreso con ofrenda automática, ajusta la ofrenda del mismo día
+  let of=null;if(old.type==='ingreso'&&n.type==='ingreso'&&old.amt!==n.amt){const s=settings();of=txOf(k).find(x=>x.type==='gasto'&&x.cat===s.ofrendaCat&&x.date===old.date&&/^Ofrenda /.test(x.note||'')&&Math.abs(x.amt-r2(old.amt*s.ofrendaPct/100))<0.02)}
+  const ofn=of?{...of,amt:r2(n.amt*settings().ofrendaPct/100),date:n.date,note:'Ofrenda '+settings().ofrendaPct+'% de '+(n.note||'ingreso')}:null;
+  if(k2===k)mutate(k,o=>{o.tx=(o.tx||[]).map(x=>x.id===id?n:(ofn&&x.id===ofn.id?ofn:x));return o},{tx:[]});
+  else{mutate(k,o=>{o.tx=(o.tx||[]).filter(x=>x.id!==id&&!(ofn&&x.id===ofn.id));return o},{tx:[]});mutate(k2,o=>{o.tx=o.tx||[];o.tx.push(n);if(ofn)o.tx.push(ofn);return o},{tx:[]})}
+  toast(ofn?'Actualizado · ofrenda ajustada a '+money(ofn.amt):'Movimiento actualizado');
 }
 function readForm(){if(!form||form.scan)return;const a=$('#f-amt'),n=$('#f-note'),d=$('#f-date');if(a)form.amt=a.value;if(n)form.note=n.value;if(d)form.date=d.value}
 const okDate=d=>/^\d{4}-\d{2}-\d{2}$/.test(d||'')?d:today();
@@ -648,6 +660,7 @@ function saveTx(){
   if(!(amt>0))return toast('Escribe un monto');
   if(f.type==='pago'&&!f.debt)return toast('Elige la deuda');
   const tx={id:newId(),type:f.type,amt,cat:f.type==='gasto'?f.cat:f.type==='ingreso'?'Ingreso':'Deuda',note:f.note.trim().slice(0,80),date:okDate(f.date),mood:f.type==='gasto'?f.mood:'',debt:f.type==='pago'?f.debt:''};
+  if(f.editId){tx.id=f.editId;closeSheet();editTx(f.editKey,f.editId,tx);return}
   closeSheet();addTxs([tx]);
   const s=settings();toast(tx.type==='ingreso'&&s.autoOfrenda?'Guardado · ofrenda '+money(r2(amt*s.ofrendaPct/100)):'Guardado');
 }
@@ -769,6 +782,7 @@ document.addEventListener('click',e=>{
   else if(a==='payfix'){const s=settings(),p=sum(txOf(monthKey).filter(t=>t.type==='gasto'&&t.cat===v),t=>t.amt);form={type:'gasto',amt:String(r2(s.fixed[v]-p)),cat:v,mood:'necesario',debt:'',note:'',date:dateFor(monthKey)};sheetTx()}
   else if(a==='delDebt'){if(b.dataset.sure){closeSheet();mutate('debts',o=>{o.list=(o.list||[]).filter(x=>x.id!==v);return o},{list:[]});toast('Deuda eliminada')}else{b.dataset.sure='1';b.textContent='Toca otra vez para eliminar'}}
   else if(a==='month'){const [y,m]=monthKey.slice(2).split('-').map(Number);const d=new Date(y,m-1+Number(v),1);const k='m-'+d.getFullYear()+'-'+pad(d.getMonth()+1);if(k>maxKey)return;monthKey=k;render()}
+  else if(a==='editTx'){const t=txOf(monthKey).find(x=>x.id===v);if(!t)return;form={type:t.type,amt:String(t.amt),cat:t.type==='gasto'?t.cat:'Comida afuera',mood:t.mood||'',debt:t.debt||'',note:t.note||'',date:t.date,editId:t.id,editKey:monthKey};sheetTx()}
   else if(a==='del'){const t=txOf(monthKey).find(x=>x.id===v);if(!t)return;const k=monthKey;lastDel={k,t};mutate(k,o=>{o.tx=(o.tx||[]).filter(x=>x.id!==v);return o},{tx:[]});if(t.type==='pago')applyDebt(t.debt,t.amt);toast('Movimiento borrado',true)}
   else if(a==='csv'){const dn=Object.fromEntries(debts().map(d=>[d.id,d.name]));const q=x=>'"'+String(x??'').replace(/"/g,'""')+'"';const lines=['Fecha,Tipo,Categoría,Monto,Nota,Sentimiento'].concat([...txOf(monthKey)].sort((x,y)=>x.date.localeCompare(y.date)).map(t=>[t.date,t.type,t.type==='pago'?(dn[t.debt]||'Deuda'):t.cat,String(t.amt).replace('.',','),t.note,(MOODS.find(m=>m[0]===t.mood)||['',''])[1]].map(q).join(',')));
     navigator.clipboard.writeText(lines.join('\n')).then(()=>toast('Copiado. Pégalo en Excel'),()=>toast('No se pudo copiar'))}
