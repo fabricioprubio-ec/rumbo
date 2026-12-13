@@ -418,7 +418,7 @@ function vReportes(){
   const s=settings(),a=txOf(monthKey),b=txOf(prevKey(monthKey));
   const cmp=s.cats.map(c=>{const x=sum(a.filter(t=>t.type==='gasto'&&t.cat===c),t=>t.amt),y=sum(b.filter(t=>t.type==='gasto'&&t.cat===c),t=>t.amt);if(!x&&!y)return '';const d=x-y;
     return `<div class="row tap" data-act="cat" data-v="${esc(c)}"><div>${esc(c)}<div class="sub">Mes anterior ${money(y)}</div></div><div class="num">${money(x)} <span class="${d>0.004?'pink':d<-0.004?'good':'mute'}">${d>0.004?'▲':d<-0.004?'▼':'='} ${money(Math.abs(d))}</span></div></div>`}).join('');
-  return `<h2 style="margin-top:8px">Mes a mes</h2><p class="hint" style="margin-top:0">Total gastado por mes (sin contar pagos de deuda).</p>${rows||'<div class="empty"><p>Aún no hay meses registrados.</p></div>'}
+  return `<section class="grp g-sum" style="margin-top:8px"><h2>📤 Exporta tus datos a Excel</h2><p class="hint" style="margin-top:0">Todo en un archivo: movimientos, presupuesto y deudas. Lo puedes abrir en Excel o Google Sheets.</p><div class="btns" style="margin:8px 0 10px"><button class="btn ghost" data-act="xlexp">⬇️ Descargar Excel</button><button class="btn" data-act="xlmail">📧 Enviar a mi correo</button></div></section><h2 style="margin-top:8px">Mes a mes</h2><p class="hint" style="margin-top:0">Total gastado por mes (sin contar pagos de deuda).</p>${rows||'<div class="empty"><p>Aún no hay meses registrados.</p></div>'}
   ${monthNav()}
   <h2>Por categoría vs mes anterior</h2>${cmp||'<div class="empty"><p>Sin gastos para comparar en estos dos meses.</p></div>'}
   <div class="btns"><button class="btn" data-act="report">Copiar reporte del mes</button></div>
@@ -441,7 +441,7 @@ function vAjustes(){
   ${s.cats.map((c,i)=>`<div class="row"><div><label for="b-${i}">${esc(c)}</label> <button class="linkbtn" data-act="renCat" data-v="${esc(c)}" aria-label="Cambiar nombre de ${esc(c)}" style="font-size:13px">✎ nombre</button> <button class="linkbtn" data-act="delCat" data-v="${esc(c)}" aria-label="Quitar ${esc(c)}" style="font-size:13px;color:var(--pink)">✕ quitar</button><label class="check" style="margin:0;min-height:32px;font-size:13px;color:var(--mute)"><input type="checkbox" data-fix="${esc(c)}" ${s.fixed[c]?'checked':''}> Fijo</label></div><input class="in num" style="width:120px" id="b-${i}" data-cat="${esc(c)}" inputmode="decimal" placeholder="0" value="${esc(s.fixed[c]||s.budgets[c]||'')}"></div>`).join('')}
   <label class="f" for="a-cat">Nueva categoría</label><input class="in" id="a-cat" maxlength="30" placeholder="Ej. Regalos">
   <div class="btns"><button class="btn" data-act="saveSet">Guardar ajustes</button></div>
-  <h2>Excel</h2>
+  <h2>Excel</h2><div class="btns" style="margin-top:0"><button class="btn" data-act="xlmail">📧 Enviar Excel a mi correo</button></div>
   <p class="hint" style="margin-top:0">Descarga la plantilla, llénala y súbela; o exporta todo lo que tienes en la app.</p>
   <div class="btns"><button class="btn ghost" data-act="xltpl">Descargar plantilla</button><button class="btn ghost" data-act="xlexp">Exportar todo</button></div>
   <div class="btns"><label class="btn" style="display:grid;place-items:center;position:relative">Importar desde Excel<input type="file" id="x-file" accept=".xlsx,.xls,.csv" style="position:absolute;inset:0;opacity:0"></label></div>
@@ -865,6 +865,7 @@ document.addEventListener('click',e=>{
   else if(a==='rmEmail'){db.doc('config/access').set({emails:accessEmails.filter(x=>x!==v)}).then(()=>toast('Acceso quitado'),()=>toast('No se pudo guardar'))}
   else if(a==='xltpl')exportExcel(true);
   else if(a==='xlexp')exportExcel(false);
+  else if(a==='xlmail')exportExcel(false,true);
   else if(a==='doimport')doImport();
   else if(a==='wizard')wizStart(false);
   else if(/^w(next|prev|add|sug|del|save)$/.test(a))wizAct(a,v);
@@ -1214,7 +1215,7 @@ function buildWorkbook(X,template){
   const months=Object.keys(cache).filter(k=>/^m-\d{4}-\d{2}$/.test(k)).sort();
   const mov=[['Fecha (AAAA-MM-DD)','Tipo (Gasto / Ingreso / Deuda)','Categoría o deuda','Monto','Nota','Sentimiento (Necesario / Lo disfruté / Me arrepiento)']];
   if(template)mov.push([today(),'Gasto','Supermercado',25.5,'Ejemplo: compras de la semana','Necesario'],[today(),'Ingreso','Ingreso',2000,'Sueldo',''],[today(),'Deuda','Tarjeta X',150,'Abono','']);
-  else for(const k of months)for(const t of [...txOf(k)].sort((a,b)=>a.date.localeCompare(b.date)))mov.push([t.date,TIPOS[t.type]||t.type,t.type==='pago'?(dn[t.debt]||'Deuda'):t.cat,t.amt,t.note||'',moods[t.mood]||'']);
+  else for(const k of months)for(const t of [...txOf(k)].sort((a,b)=>a.date.localeCompare(b.date)))mov.push([t.date,TIPOS[t.type]||t.type,t.type==='pago'?(dn[t.debt]||'Deuda'):t.type==='ahorro'?(t.dir==='out'?'Retiro: ':'')+goalName(t.goal):t.cat,t.amt,t.note||'',moods[t.mood]||'']);
   const pre=[['Tipo (Ingreso fijo / Ingreso variable / Gasto fijo / Gasto variable)','Nombre','Monto mensual']];
   if(template)pre.push(['Ingreso fijo','Sueldo',2000],['Gasto fijo','Arriendo',600],['Gasto variable','Transporte',50]);
   else{incomes().forEach(i=>pre.push([i.kind==='variable'?'Ingreso variable':'Ingreso fijo',i.name,+i.amt]));Object.keys(s.fixed).filter(c=>s.fixed[c]>0).forEach(c=>pre.push(['Gasto fijo',c,+s.fixed[c]]));Object.keys(s.budgets).filter(c=>!s.fixed[c]&&s.budgets[c]>0).forEach(c=>pre.push(['Gasto variable',c,+s.budgets[c]]))}
@@ -1226,7 +1227,14 @@ function buildWorkbook(X,template){
   if(template)add('Instrucciones',[['Cómo usar esta plantilla'],['1. Llena la hoja Movimientos: una fila por gasto, ingreso o pago de deuda.'],['2. Tipo: Gasto, Ingreso o Deuda. En Deuda, escribe el nombre de la deuda tal como está en la hoja Deudas.'],['3. Presupuesto y Deudas son opcionales: si los llenas, reemplazan tu plan actual.'],['4. Borra las filas de ejemplo antes de importar.'],['5. En Rumbo: Ajustes → Importar desde Excel.']],[90]);
   return X.write(wb,{bookType:'xlsx',type:'array'});
 }
-async function exportExcel(template){
+async function exportExcel(template,mail){
+  if(mail){try{const X=await loadXLSX();const buf=buildWorkbook(X,false),name='Rumbo-'+today()+'.xlsx',em=(fbAuth&&fbAuth.currentUser&&fbAuth.currentUser.email)||'';
+    const file=new File([buf],name,{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+    if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:'Rumbo · mis finanzas',text:'Mi Excel de Rumbo al '+today()+(em?' — enviar a '+em:'')});toast('Elige Mail o Gmail y envíalo a '+(em||'tu correo'));return}
+    const url=URL.createObjectURL(file);const a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),4000);
+    setTimeout(()=>{location.href='mailto:'+encodeURIComponent(em)+'?subject='+encodeURIComponent('Rumbo · mis finanzas '+today())+'&body='+encodeURIComponent('Adjunto mi Excel de Rumbo ('+name+'), que se acaba de descargar en mi carpeta de Descargas.')},600);
+    toast('Excel descargado: adjúntalo en el correo que se abrió');}
+   catch(e){if(e&&e.name==='AbortError')return;toast('No se pudo preparar el Excel')}return}
   try{
     const dl=window.claude&&claude.use?await claude.use('downloads'):null;
     if(!dl){const X=await loadXLSX();const buf=buildWorkbook(X,template);const url=URL.createObjectURL(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));const a=document.createElement('a');a.href=url;a.download=template?'Rumbo-plantilla.xlsx':'Rumbo-'+today()+'.xlsx';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(url);a.remove()},3000);return toast('Excel descargado')}
