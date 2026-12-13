@@ -1279,6 +1279,12 @@ let accessEmails=[],fbAuth=null,started=false;
 function showLogin(msg,other){$('#login').hidden=false;$('#loginMsg').textContent=msg||'';$('#gOut').hidden=!other}
 render();
 if(location.hostname==='rumbo-app-f8225.web.app'){location.replace('https://rumbo-app-f8225.firebaseapp.com'+location.pathname+location.search+location.hash)}
+/* actualización automática: si hay una versión nueva publicada, recarga al volver a la app */
+(()=>{const h=t=>{let x=0;for(let i=0;i<t.length;i+=7)x=(x*31+t.charCodeAt(i))|0;return x};let base=null;
+  const get=()=>fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():null).then(t=>t&&h(t)).catch(()=>null);
+  get().then(v=>base=v);
+  const check=()=>{if(document.visibilityState!=='visible'||base==null)return;get().then(v=>{if(v!=null&&v!==base&&!document.querySelector('#sheet:not([hidden])'))location.reload()})};
+  document.addEventListener('visibilitychange',check);setInterval(check,5*60*1000)})();
 const SAME_ORIGIN_AUTH=location.hostname===FB_CONFIG.authDomain;
 firebase.initializeApp(FB_CONFIG);
 fbAuth=firebase.auth();const fs=firebase.firestore();
