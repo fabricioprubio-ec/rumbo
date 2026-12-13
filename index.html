@@ -267,7 +267,7 @@ function vInicio(){
   if(!ds.length)freedom=`<div class="lbl">Tu fecha de libertad</div><div class="big">Agrega tus deudas</div><div class="btns"><button class="btn" data-act="debt">Agregar deuda</button></div>`;
   else if(bal<=0.004)freedom=`<div class="lbl">Estado</div><div class="big good">Libre de deudas</div>`;
   else if(!plan)freedom=`<div class="lbl">Libre de deudas</div><div class="big pink">Sin fecha</div><div class="hint">Tus pagos no cubren los intereses. Sube el pago mínimo o el extra mensual.</div>`;
-  else freedom=`<div class="lbl">Libre de deudas en</div><div class="big">${esc(futureMonth(plan.months))}</div><div class="hint">${plan.months} ${plan.months===1?'mes':'meses'} · quedan ${money(bal)}</div>`;
+  else freedom=`<div class="lbl">Libre de deudas en</div><div class="big">${esc(futureMonth(plan.months))}</div><div class="hint">Debes ${money(bal)} en total. Al ritmo actual (mínimos${s.extra?' + '+money(s.extra)+' extra':''} al mes) terminas en ${plan.months} ${plan.months===1?'mes':'meses'}.</div>`;
   const fixedCats=Object.keys(s.fixed).filter(c=>s.fixed[c]>0);
   const fixedRows=fixedCats.map(c=>{const b=s.fixed[c],p=sum(tx.filter(t=>t.type==='gasto'&&t.cat===c),t=>t.amt),ok=p>=b-0.01;
     return `<div class="row tap" data-act="cat" data-v="${esc(c)}"><div>${esc(c)}<div class="sub">${ok?'Pagado':'Pendiente '+money(b-p)}</div></div><div style="display:flex;gap:6px;align-items:center"><span class="num ${ok?'good':''}">${money(p)} <span class="mute">/ ${money(b)}</span></span>${ok||monthKey<curKey?'':`<button class="btn ghost sm" data-act="payfix" data-v="${esc(c)}">Pagar</button>`}</div></div>`}).join('');
