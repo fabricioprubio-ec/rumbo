@@ -267,7 +267,7 @@ function vInicio(){
   if(!ds.length)freedom=`<div class="lbl">Tu fecha de libertad</div><div class="big">Agrega tus deudas</div><div class="btns"><button class="btn" data-act="debt">Agregar deuda</button></div>`;
   else if(bal<=0.004)freedom=`<div class="lbl">Estado</div><div class="big good">Libre de deudas</div>`;
   else if(!plan)freedom=`<div class="lbl">Libre de deudas</div><div class="big pink">Sin fecha</div><div class="hint">Tus pagos no cubren los intereses. Sube el pago mínimo o el extra mensual.</div>`;
-  else freedom=`<div class="lbl">Libre de deudas en</div><div class="big">${esc(futureMonth(plan.months))}</div><div class="hint">Debes ${money(bal)} en total. Al ritmo actual (mínimos${s.extra?' + '+money(s.extra)+' extra':''} al mes) terminas en ${plan.months} ${plan.months===1?'mes':'meses'}.</div>`;
+  else freedom=`<div class="lbl">Libre de deudas en</div><div class="big">${esc(futureMonth(plan.months))}</div>`;
   const fixedCats=Object.keys(s.fixed).filter(c=>s.fixed[c]>0);
   const fixedRows=fixedCats.map(c=>{const b=s.fixed[c],p=sum(tx.filter(t=>t.type==='gasto'&&t.cat===c),t=>t.amt),ok=p>=b-0.01;
     return `<div class="row tap" data-act="cat" data-v="${esc(c)}"><div>${esc(c)}<div class="sub">${ok?'Pagado':'Pendiente '+money(b-p)}</div></div><div style="display:flex;gap:6px;align-items:center"><span class="num ${ok?'good':''}">${money(p)} <span class="mute">/ ${money(b)}</span></span>${ok||monthKey<curKey?'':`<button class="btn ghost sm" data-act="payfix" data-v="${esc(c)}">Pagar</button>`}</div></div>`}).join('');
@@ -389,7 +389,8 @@ function vDeudas(){
   const gl=goals();
   return `<section class="grp g-sav"><h2>Metas de ahorro</h2>${gl.map(goalRow).join('')||'<p class="hint">Crea tu primera meta: te recomendamos un fondo de emergencia pequeño antes de atacar las deudas con todo.</p>'}<div class="btns" style="margin:8px 0 10px"><button class="btn ghost sm" data-act="goal">+ Nueva meta</button></div></section>
   <h2 style="margin-top:8px">Deudas · método bola de nieve</h2><p class="hint" style="margin-top:0">Mínimo en todas y todo lo extra a la más pequeña (Objetivo). Cuando se acaba, su pago pasa a la siguiente.</p>
-  ${ds.length?`<div class="figs"><div><span class="lbl">Total que debes</span><b style="color:#7c3aed">${money(sum(ds,d=>d.bal))}</b></div><div><span class="lbl">Libre en</span><b>${plan?(plan.months?esc(futureMonth(plan.months)):'Ya'):'Sin fecha'}</b></div></div>`:''}
+  ${ds.length?`<div class="figs"><div><span class="lbl">Total que debes</span><b style="color:#7c3aed">${money(sum(ds,d=>d.bal))}</b></div><div><span class="lbl">Libre en</span><b>${plan?(plan.months?esc(futureMonth(plan.months)):'Ya'):'Sin fecha'}</b></div></div>
+  <p class="hint">${plan&&plan.months?`Terminas en <b>${plan.months} ${plan.months===1?'mes':'meses'}</b> pagando cada mes los mínimos (${money(sum(ds.filter(d=>d.bal>0.004),d=>+d.min||0))})${s.extra?' + '+money(s.extra)+' extra':''}. Ya incluye intereses.`:plan?'':'Tus pagos no alcanzan a cubrir los intereses: sube el extra mensual.'} <button class="linkbtn" data-act="go" data-v="ajustes">${s.extra?'Cambiar':'Poner'} extra mensual</button></p>`:''}
   <section class="grp g-debt"><h2>Tus deudas</h2>${rows||`<div class="empty"><p>Agrega cada deuda con su saldo actual y su pago mínimo.</p></div>`}
   <div class="btns" style="margin-bottom:10px"><button class="btn ghost sm" data-act="debt">+ Agregar deuda</button></div></section>
   <p class="hint">Extra mensual a deudas: <b class="sky">${money(+s.extra||0)}</b>. Cámbialo en Ajustes (engranaje arriba) y mira cómo se acerca tu fecha.</p>`;
