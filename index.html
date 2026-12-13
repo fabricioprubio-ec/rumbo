@@ -1189,10 +1189,13 @@ const ADMIN='fabricioprubio@gmail.com';
 let accessEmails=[],fbAuth=null,started=false;
 function showLogin(msg,other){$('#login').hidden=false;$('#loginMsg').textContent=msg||'';$('#gOut').hidden=!other}
 render();
+if(location.hostname==='rumbo-app-f8225.web.app'){location.replace('https://rumbo-app-f8225.firebaseapp.com'+location.pathname+location.search+location.hash)}
+const SAME_ORIGIN_AUTH=location.hostname===FB_CONFIG.authDomain;
 firebase.initializeApp(FB_CONFIG);
 fbAuth=firebase.auth();const fs=firebase.firestore();
 try{fs.enablePersistence({synchronizeTabs:true}).catch(()=>{})}catch(e){}
 $('#gLogin').addEventListener('click',async()=>{const p=new firebase.auth.GoogleAuthProvider();p.setCustomParameters({prompt:'select_account'});$('#loginMsg').textContent='';
+  if(SAME_ORIGIN_AUTH){try{await fbAuth.signInWithRedirect(p)}catch(e){showLogin('No se pudo iniciar sesión ('+e.code+').')}return}
   try{await fbAuth.signInWithPopup(p)}catch(e){if(e.code==='auth/popup-blocked')showLogin('Tu navegador bloqueó la ventana de Google. En iPhone: Ajustes → Apps → Safari → desactiva "Bloquear ventanas emergentes" y vuelve a tocar el botón.');else if(['auth/operation-not-supported-in-this-environment','auth/web-storage-unsupported'].includes(e.code))showLogin('Abre este enlace directamente en Safari o Chrome (no dentro de WhatsApp) y vuelve a intentar.');else if(e.code!=='auth/popup-closed-by-user'&&e.code!=='auth/cancelled-popup-request')showLogin('No se pudo iniciar sesión ('+e.code+').')}});
 $('#mSend').addEventListener('click',async()=>{const em=($('#mEmail').value||'').trim().toLowerCase();if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em))return showLogin('Escribe tu correo completo.');
   $('#mSend').disabled=true;try{await fbAuth.sendSignInLinkToEmail(em,{url:location.origin+location.pathname,handleCodeInApp:true});try{localStorage.setItem('rumboEmail',em)}catch(e){}
@@ -1202,7 +1205,7 @@ $('#mSend').addEventListener('click',async()=>{const em=($('#mEmail').value||'')
 if(fbAuth.isSignInWithEmailLink(location.href)){let em='';try{em=localStorage.getItem('rumboEmail')||''}catch(e){}if(!em)em=(prompt('Confirma tu correo para entrar:')||'').trim().toLowerCase();
   fbAuth.signInWithEmailLink(em,location.href).then(()=>{try{localStorage.removeItem('rumboEmail')}catch(e){}history.replaceState(null,'',location.pathname)}).catch(e=>{history.replaceState(null,'',location.pathname);showLogin(e.code==='auth/invalid-action-code'?'Ese enlace ya se usó o venció. Pide uno nuevo.':'No pude entrar con el enlace ('+e.code+').')})}
 $('#gOut').addEventListener('click',()=>fbAuth.signOut().then(()=>showLogin('')));
-fbAuth.getRedirectResult().catch(()=>{});
+fbAuth.getRedirectResult().catch(e=>{if(SAME_ORIGIN_AUTH)showLogin('No se pudo iniciar sesión ('+e.code+').')});
 fbAuth.onAuthStateChanged(async u=>{
   if(!u){showLogin('');return}
   const email=(u.email||'').toLowerCase();isOwner=email===ADMIN;
