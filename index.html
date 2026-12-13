@@ -665,7 +665,7 @@ function sheetTx(){
     return;
   }
   const gl=goals();if(f.type==='ahorro'&&!gl.some(g=>g.id===f.goal)&&gl[0])f.goal=gl[0].id;
-  const body=f.type==='ahorro'?`<div class="chips" style="margin-top:12px"><button class="chip ${f.dir!=='out'?'on':''}" data-act="pick" data-g="dir" data-v="in">Guardar</button><button class="chip ${f.dir==='out'?'on':''}" data-act="pick" data-g="dir" data-v="out">Retirar</button></div>
+  const body=f.type==='ahorro'?`<div class="chips" style="margin-top:12px"><button class="chip ${f.dir!=='out'?'on':''}" data-act="pick" data-g="dir" data-v="in">Ahorrar</button><button class="chip ${f.dir==='out'?'on':''}" data-act="pick" data-g="dir" data-v="out">Retirar</button></div>
     <label class="f">¿En qué meta?</label><div class="chips">${gl.map(g=>`<button class="chip ${f.goal===g.id?'on':''}" data-act="pick" data-g="goal" data-v="${esc(g.id)}">🎯 ${esc(g.name)}</button>`).join('')}${gl.length?'':'<button class="chip" data-act="quickGoal" data-v="Fondo de emergencia">🎯 Crear "Fondo de emergencia"</button>'}<button class="chip" data-act="newGoalTx" style="border-style:dashed;color:var(--sky)">+ Nueva meta</button></div>`
    :f.type==='gasto'?`<label class="f">Categoría</label><div class="chips">${s.cats.map(c=>`<button class="chip ${f.cat===c?'on':''}" data-act="pick" data-g="cat" data-v="${esc(c)}">${esc(c)}</button>`).join('')}<button class="chip" data-act="newCatTx" style="border-style:dashed;color:var(--sky)">+ Nueva categoría</button></div>
     <label class="f">¿Cómo te sentiste con este gasto?</label><div class="chips">${MOODS.map(([k,l])=>`<button class="chip ${f.mood===k?'on':''}" data-act="pick" data-g="mood" data-v="${k}">${l}</button>`).join('')}</div>`
