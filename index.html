@@ -94,6 +94,9 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 .inchat nav.tabs{display:none}.inchat .fab,.fab[hidden]{display:none!important}.inchat .composer{bottom:0;padding-bottom:calc(env(safe-area-inset-bottom) + 10px)}
 .composer{flex-wrap:wrap}.attprev{flex-basis:100%;display:flex;align-items:center;gap:10px;background:var(--panel);border:1px solid var(--good);border-radius:12px;padding:8px 10px;font-size:14px;line-height:1.35}
 .attprev[hidden]{display:none}.attprev img{width:52px;height:52px;object-fit:cover;border-radius:8px;flex:none}.attprev .x{margin-left:auto;background:none;border:0;font-size:20px;color:var(--mute);cursor:pointer;padding:4px 8px}
+.qk{flex-basis:100%;display:flex;gap:6px;overflow-x:auto;padding:2px 0 4px;scrollbar-width:none}.qk::-webkit-scrollbar{display:none}.qk .chip{white-space:nowrap;flex:none;font-size:13px}
+.reto{background:var(--panel);border:1px solid var(--line);border-left:4px solid #0d9488;border-radius:12px;padding:12px;margin:14px 0}
+.next{background:linear-gradient(135deg,#0d9488,#2563eb);color:#fff;border-radius:16px;padding:16px;margin:8px 0 14px;cursor:pointer}.next .sub{color:#e6fffb}
 .chatback{background:none;border:0;color:var(--sky);font-weight:600;font-size:15px;padding:8px 0;cursor:pointer}
 nav.tabs{position:fixed;left:0;right:0;bottom:0;background:#f6f7f9;border-top:1px solid var(--line);z-index:5;padding:6px 8px calc(env(safe-area-inset-bottom) + 6px)}
 nav.tabs .in{max-width:560px;margin:0 auto;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:center}
@@ -452,10 +455,12 @@ function render(){
 /* ---------- Chat ---------- */
 const chat=[];let chatBusy=false,chatImg=null;
 function note(t){const i=chat.findIndex(m=>m.pending);if(i>=0)chat.splice(i,0,{role:'tool',text:t});else chat.push({role:'tool',text:t})}
+const QK=[['semana','🗓️ Revisa mi semana'],['como','📊 ¿Cómo voy?'],['vale','🤔 ¿Vale la pena…?'],['habitos','🧠 Mis hábitos'],['reto','🎯 Mi reto'],['gasto','💸 Registrar gasto']];
+const QKP={semana:'Hazme la revisión de mi semana.',como:'¿Cómo voy este mes? Dame un resumen corto con mis números.',habitos:'Analiza mis hábitos de gasto y dime qué patrones ves.',reto:'¿Cuál es mi siguiente paso en Aprende y cómo voy con mi reto?'};
 const SUGS=['¿Vale la pena comprarme un carro?','Gasté $12.50 en Protinn','Pagué $289.12 a la Pacífico','Me entraron $2,214 de FGBS','¿Cuánto llevo gastado este mes?','¿Cuándo salgo de deudas si abono $300 extra?'];
 function vChat(){
   return `<div class="chatlog" id="chatlog" aria-live="polite"></div>
-  <button class="chatback" data-act="go" data-v="inicio">← Volver al inicio</button><form class="composer" id="composer"><div class="attprev" id="attprev" hidden></div><label class="att" id="att" aria-label="Adjuntar foto"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><input type="file" accept="image/*,audio/*" id="c-photo"></label>
+  <div style="display:flex;justify-content:space-between;align-items:center"><button class="chatback" data-act="go" data-v="inicio">← Volver al inicio</button><button class="linkbtn" data-act="clearChat" style="font-size:13px;color:var(--mute)">Borrar conversación</button></div><form class="composer" id="composer"><div class="qk">${QK.map(([k,l])=>`<button type="button" class="chip" data-act="qk" data-v="${k}">${l}</button>`).join('')}</div><div class="attprev" id="attprev" hidden></div><label class="att" id="att" aria-label="Adjuntar foto"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><input type="file" accept="image/*,audio/*" id="c-photo"></label>
   <textarea id="c-in" rows="1" placeholder="Escribe o graba una nota de voz…" aria-label="Mensaje"></textarea>
   <button type="button" class="mic" id="mic" data-act="mic" aria-label="Nota de voz"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
   <button class="send" aria-label="Enviar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></button></form>`;
@@ -466,7 +471,12 @@ function setChatImg(b){if(chatImgUrl){URL.revokeObjectURL(chatImgUrl);chatImgUrl
 function attPrev(){const el=$('#attprev'),tx=$('#c-in');if(!el)return;
   if(chatImg){el.hidden=false;el.innerHTML=`<img src="${chatImgUrl}" alt="Foto adjunta"><div><b>✓ La imagen ha sido agregada correctamente.</b><br>Escribe la instrucción que deseas (por ejemplo: "gasto de supermercado") o toca enviar.</div><button type="button" class="x" data-act="rmImg" aria-label="Quitar foto">✕</button>`;if(tx)tx.placeholder='Escribe la instrucción para esta foto…'}
   else{el.hidden=true;el.innerHTML='';if(tx)tx.placeholder=tx.dataset.ph||tx.placeholder}}
-function renderChatLog(){
+let chatLoaded=false;
+function chatRestore(){if(chatLoaded||!cache.chat)return;chatLoaded=true;if(chat.length)return;
+  const ms=(cache.chat.msgs||[]).slice(-60);for(const m of ms)chat.push({role:m.r==='u'?'user':m.r==='t'?'tool':'assistant',text:m.x});
+  const h=ms.filter(m=>m.r!=='t').slice(-16);while(h.length&&h[0].r!=='u')h.shift();aiHist=h.map(m=>({role:m.r==='u'?'user':'model',parts:[{text:m.x}]}));}
+function chatPersist(){const ms=chat.filter(m=>(m.role==='user'||m.role==='assistant'||m.role==='tool')&&!m.pending&&m.text).slice(-80).map(m=>({r:m.role==='user'?'u':m.role==='tool'?'t':'a',x:String(m.text).slice(0,2000)}));mutate('chat',()=>({msgs:ms,ts:Date.now()}),{msgs:[]})}
+function renderChatLog(){chatRestore();
   const log=$('#chatlog');if(!log)return;
   const intro=`<div class="msg a">Hola ${esc(profile&&profile.name?profile.name.split(' ')[0]:'')}. Cuéntame qué gastaste, qué te entró o qué pagaste, y lo registro (siempre te pido confirmación). Puedes escribirme, mandarme una nota de voz 🎤 o la foto de un comprobante 📷: la foto se lee y se descarta, solo guardo los datos. También puedes preguntarme si vale la pena una compra y te doy el análisis del sí y del no.</div>${chat.length?'':`<div class="sugs">${SUGS.map(s=>`<button class="chip" data-act="sug" data-v="${esc(s)}">${esc(s)}</button>`).join('')}</div>`}`;
   log.innerHTML=intro+chat.map((m,i)=>m.role==='confirm'?`<div class="msg cf ${m.state!=='ask'?'done':''}"><b>¿Lo hago?</b><br>${md(m.text)}${m.state==='ask'?`<div class="cfb"><button class="btn" data-act="cfY" data-v="${i}">Sí, hazlo</button><button class="btn ghost" data-act="cfN" data-v="${i}">Corregir</button></div>`:`<div class="cfs">${m.state==='yes'?'✓ Autorizado':'✕ No autorizado'}</div>`}</div>`:m.role==='tool'?`<div class="msg t">✓ ${esc(m.text)}</div>`:`<div class="msg ${m.role==='user'?'u':'a'}">${m.pending&&!m.text?'<span class="spin"></span>Pensando…':md(m.text)}</div>`).join('');
@@ -482,6 +492,12 @@ function monthSummary(k){
 function chatTools(){
   const s=settings();
   return [
+   {name:'resumen_semana',description:'Datos para la revisión semanal: últimos 7 días comparados con los 7 anteriores, ritmo del presupuesto del mes, ahorro, deudas, racha y progreso en Aprende. Úsala cuando pida revisar su semana.',inputSchema:{type:'object',properties:{}},
+    execute(){return {esta_semana:resumenPeriodo(txRange(dShift(-6),today())),semana_anterior:resumenPeriodo(txRange(dShift(-13),dShift(-7))),ritmo_presupuesto:ritmoPresupuesto(),racha_dias:streak(),deuda_total:r2(sum(debts(),d=>+d.bal||0)),metas_ahorro:goals().map(g=>({nombre:g.name,lleva:goalBal(g.id),objetivo:g.target||null})),aprende:progresoAprende()}}},
+   {name:'analisis_habitos',description:'Patrones de gasto de los últimos 60 días: gastos hormiga repetidos, fin de semana vs entre semana, gastos por sentimiento (necesario, disfrute, arrepentimiento), evolución por categoría y categorías que van rápido este mes.',inputSchema:{type:'object',properties:{}},
+    execute(){return habitos()}},
+   {name:'progreso_aprende',description:'Lecciones completadas, retos de cada lección con su avance real y el siguiente paso recomendado.',inputSchema:{type:'object',properties:{}},
+    execute(){return progresoAprende()}},
    {name:'situacion_financiera',description:'Foto completa de su situación: ingresos y gastos presupuestados, lo que realmente gastó en promedio los últimos 3 meses, cuánto le queda libre al mes, deudas, pagos mínimos y fecha estimada para salir de deudas. Úsala SIEMPRE antes de analizar una decisión de compra.',inputSchema:{type:'object',properties:{}},
     execute(){return situacion()}},
    {name:'crear_deuda',description:'Agrega una deuda nueva (tarjeta, préstamo, persona).',inputSchema:{type:'object',properties:{nombre:{type:'string'},saldo:{type:'number'},minimo:{type:'number',description:'Pago mínimo mensual'},tasa:{type:'number',description:'Tasa anual en %'},nota:{type:'string'}},required:['nombre','saldo']},
@@ -544,6 +560,22 @@ function aiErr(e){const m=String(e&&e.message||e);console.warn('IA',m);
    :/403|permission|API has not been used|disabled|SERVICE_DISABLED/i.test(m)?'La IA todavía no está activada en Firebase (Firebase AI Logic). Avísale al administrador.'
    :/network|fetch|Failed to/i.test(m)?'Sin conexión. Revisa tu internet e intenta de nuevo.':'No pude responder. Intenta de nuevo.'}
 const b64=blob=>new Promise((ok,ko)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]);r.onerror=ko;r.readAsDataURL(blob)});
+function txRange(from,to){const out=[];for(const k in cache)if(/^m-\d{4}-\d{2}$/.test(k))for(const t of txOf(k))if(t.date>=from&&t.date<=to)out.push(t);return out}
+const dShift=n=>{const d=new Date();d.setDate(d.getDate()+n);return ymd(d)};
+function resumenPeriodo(tx){const g=tx.filter(t=>t.type==='gasto'),byCat={};for(const t of g)byCat[t.cat]=r2((byCat[t.cat]||0)+t.amt);
+  return {ingresos:r2(tot(tx,'ingreso')),gastos:r2(tot(tx,'gasto')),pagos_deuda:r2(tot(tx,'pago')),ahorro:savedNet(tx),dias_con_registro:new Set(tx.map(t=>t.date)).size,
+    por_categoria:Object.entries(byCat).sort((a,b)=>b[1]-a[1]).slice(0,10).map(([c,v])=>({categoria:c,gastado:v})),
+    arrepentimientos:{monto:r2(sum(g.filter(t=>t.mood==='arrepiento'),t=>t.amt)),cantidad:g.filter(t=>t.mood==='arrepiento').length,ejemplos:g.filter(t=>t.mood==='arrepiento').slice(-5).map(t=>t.cat+' '+money(t.amt)+(t.note?' ('+t.note+')':''))}}}
+function ritmoPresupuesto(){const s=settings(),now=new Date(),dim=new Date(now.getFullYear(),now.getMonth()+1,0).getDate(),frac=now.getDate()/dim,g=txOf(curKey).filter(t=>t.type==='gasto');
+  return Object.keys(s.budgets).filter(c=>!s.fixed[c]&&s.budgets[c]>0).map(c=>{const sp=r2(sum(g.filter(t=>t.cat===c),t=>t.amt)),b=+s.budgets[c];return {categoria:c,presupuesto:b,gastado:sp,pct_usado:Math.round(sp/b*100),pct_mes_transcurrido:Math.round(frac*100),alerta:sp>b?'excedido':sp/b>frac+0.15?'va rápido':''}})}
+function habitos(){const tx=txRange(dShift(-60),today()),g=tx.filter(t=>t.type==='gasto'&&t.cat!==settings().ofrendaCat);
+  const small=g.filter(t=>t.amt<15),freq={};for(const t of small){const k=(t.note||t.cat).toLowerCase().slice(0,30);freq[k]=freq[k]||{veces:0,total:0};freq[k].veces++;freq[k].total=r2(freq[k].total+t.amt)}
+  const we=g.filter(t=>{const d=new Date(t.date+'T12:00');return d.getDay()===0||d.getDay()===6}),wd=g.filter(t=>!we.includes(t));
+  const months={};for(const t of g){const m=t.date.slice(0,7);months[m]=months[m]||{};months[m][t.cat]=r2((months[m][t.cat]||0)+t.amt)}
+  return {periodo:'últimos 60 días',total_gastos:r2(sum(g,t=>t.amt)),gastos_hormiga:Object.entries(freq).filter(([,v])=>v.veces>=3).sort((a,b)=>b[1].total-a[1].total).slice(0,6).map(([k,v])=>({que:k,...v})),
+    fin_de_semana_vs_semana:{fin_de_semana:r2(sum(we,t=>t.amt)),entre_semana:r2(sum(wd,t=>t.amt))},
+    por_sentimiento:Object.fromEntries(MOODS.map(([k])=>[k,r2(sum(g.filter(t=>t.mood===k),t=>t.amt))])),sin_marcar:r2(sum(g.filter(t=>!t.mood),t=>t.amt)),
+    por_mes_y_categoria:months,ritmo_presupuesto_mes_actual:ritmoPresupuesto()}}
 function situacion(){
   const s=settings(),ds=debts(),now=today().slice(0,7);
   const keys=Object.keys(cache).filter(k=>/^m-\d{4}-\d{2}$/.test(k)&&k.slice(2)<now).sort().slice(-3);
@@ -565,6 +597,9 @@ Tu trabajo:
 1) REGISTRAR: gastos, ingresos (incluye ingresos extra), pagos a deudas, deudas nuevas, correcciones y borrados, usando SIEMPRE las herramientas. La app le muestra al usuario una tarjeta para que autorice cada cambio: llama la herramienta directamente sin preguntar "¿lo registro?". Si responde que no autorizó, pregunta qué quiere corregir. Nunca digas que guardaste algo si la herramienta no respondió ok.
 2) FOTOS Y NOTAS DE VOZ: si llega la foto de un comprobante, factura, voucher o transferencia, extrae monto total, fecha, comercio y tipo, y registra. Un recibo de compra es UN gasto por el total. La foto no se guarda, solo los datos. Si llega una nota de voz, entiende lo que dice y actúa igual que con texto.
 3) CONSULTAS: responde con datos reales; consulta antes de responder y no inventes cifras.
+5) REVISIÓN SEMANAL (cuando la pida): llama resumen_semana y responde con tres partes cortas: **🙌 Lo bueno** (algo concreto que hizo bien, con número), **👀 Para mirar** (1 o 2 cosas, con números y comparando con la semana anterior) y **🎯 Tu reto de la semana** (UNO solo, concreto y medible, por ejemplo "máximo $40 en Comida afuera hasta el domingo"). Si progreso_aprende tiene un reto pendiente, puedes conectarlo.
+6) COACH DE HÁBITOS (cuando pregunte por sus hábitos o patrones): llama analisis_habitos. Señala máximo 3 patrones con números (gastos hormiga, fin de semana, arrepentimientos, categorías que suben), sin juzgar ni regañar, y termina con UNA sugerencia práctica. Celebra lo que mejora.
+7) APRENDE: si pregunta por su reto o qué aprender, usa progreso_aprende.
 4) DECISIONES DE COMPRA ("¿vale la pena…?", "¿me compro…?"): primero llama situacion_financiera (y consultar_deudas si ayuda). Si falta el precio o la cuota, haz una estimación razonable y dila, o pregunta solo lo indispensable. Luego responde SIEMPRE con dos partes:
 **✅ Si decides que sí:** en qué escenario tiene sentido (por ejemplo, si lo actual falla mucho, si lo necesita para trabajar o generar ingresos, si lo paga sin endeudarse), con el efecto concreto en sus números: cuánto le quedaría libre al mes, cuántos meses más tardaría en salir de deudas.
 **❌ Si decides que no:** qué protege, con números: deudas actuales, total, pagos mínimos, cuánto libera y cuánto antes sale de deudas.
@@ -613,7 +648,7 @@ async function sendChat(text,media){
   // la foto y el audio no se conservan: se quitan del historial
   for(const h of aiHist)if(h.parts)h.parts=h.parts.map(x=>x.inlineData?{text:'(archivo adjunto ya leído y descartado)'}:x);
   if(aiHist.length>40)aiHist=aiHist.slice(-30),(()=>{while(aiHist.length&&!(aiHist[0].role==='user'&&aiHist[0].parts.some(x=>x.text&&!x.functionResponse)))aiHist.shift()})();
-  pending.pending=false;chatBusy=false;renderChatLog();
+  pending.pending=false;chatBusy=false;renderChatLog();chatPersist();
 }
 /* ---------- Nota de voz: graba y convierte a WAV 16 kHz (el audio no se guarda) ---------- */
 async function toWav(blob){
@@ -698,6 +733,8 @@ function editTx(k,id,n){
 }
 function readForm(){if(!form||form.scan)return;const a=$('#f-amt'),n=$('#f-note'),d=$('#f-date');if(a)form.amt=a.value;if(n)form.note=n.value;if(d)form.date=d.value}
 const okDate=d=>/^\d{4}-\d{2}-\d{2}$/.test(d||'')?d:today();
+function budgetAlert(t){if(!t||t.type!=='gasto')return '';const s=settings(),b=+(s.budgets[t.cat]||0);if(!b||s.fixed[t.cat])return '';const sp=sum(txOf('m-'+t.date.slice(0,7)).filter(x=>x.type==='gasto'&&x.cat===t.cat),x=>x.amt)+(txOf('m-'+t.date.slice(0,7)).some(x=>x.id===t.id)?0:t.amt);const p=sp/b;
+  return p>1?'Guardado · ⚠️ Te pasaste '+money(sp-b)+' en '+t.cat:p>=0.8?'Guardado · Llevas '+Math.round(p*100)+'% de '+t.cat+' (quedan '+money(b-sp)+')':''}
 function saveTx(){
   readForm();const f=form,amt=num(f.amt);
   if(!(amt>0))return toast('Escribe un monto');
@@ -706,7 +743,7 @@ function saveTx(){
   const tx={id:newId(),type:f.type,amt,cat:f.type==='gasto'?f.cat:f.type==='ingreso'?'Ingreso':'Deuda',note:f.note.trim().slice(0,80),date:okDate(f.date),mood:f.type==='gasto'?f.mood:'',debt:f.type==='pago'?f.debt:''};if(f.type==='ahorro'){tx.cat='Ahorro';tx.goal=f.goal;tx.dir=f.dir==='out'?'out':'in'}
   if(f.editId){tx.id=f.editId;closeSheet();editTx(f.editKey,f.editId,tx);return}
   closeSheet();addTxs([tx]);
-  const s=settings();toast(tx.type==='ingreso'&&s.autoOfrenda?'Guardado · ofrenda '+money(r2(amt*s.ofrendaPct/100)):'Guardado');
+  const s=settings(),al=budgetAlert(tx);toast(al||(tx.type==='ingreso'&&s.autoOfrenda?'Guardado · ofrenda '+money(r2(amt*s.ofrendaPct/100)):'Guardado'));
 }
 async function shrink(file){
   let src,w,h,cleanup=()=>{};
@@ -804,6 +841,8 @@ document.addEventListener('click',e=>{
   else if(a==='add'){form={type:'gasto',amt:'',cat:'Comida afuera',mood:'',debt:'',note:'',date:dateFor(monthKey)};sheetTx()}
   else if(a==='pick'){readForm();form[b.dataset.g]=form[b.dataset.g]===v&&b.dataset.g==='mood'?'':v;sheetTx()}
   else if(a==='sug')sendChat(v);
+  else if(a==='qk'){if(v==='gasto'){form={type:'gasto',amt:'',cat:'Comida afuera',mood:'',debt:'',note:'',date:dateFor(monthKey)};sheetTx()}else if(v==='vale'){const t=$('#c-in');if(t){t.value='¿Vale la pena comprar ';t.focus();t.setSelectionRange(t.value.length,t.value.length)}}else sendChat(QKP[v])}
+  else if(a==='clearChat'){if(!confirm('¿Borrar toda la conversación del chat?'))return;chat.length=0;aiHist=[];mutate('chat',()=>({msgs:[],ts:Date.now()}),{msgs:[]});renderChatLog();toast('Conversación borrada')}
   else if(a==='rmImg'){setChatImg(null);renderChatLog();toast('Foto quitada')}
   else if(a==='mic')toggleMic();
   else if(a==='cfY'||a==='cfN'){const m=chat[+v];if(m&&m.state==='ask'){m.state=a==='cfY'?'yes':'no';const r=m.resolve;delete m.resolve;renderChatLog();r(a==='cfY')}}
@@ -826,6 +865,7 @@ document.addEventListener('click',e=>{
   else if(a==='saverw'){const name=$('#r-name').value.trim().slice(0,50);if(!name)return toast('Escribe el premio');const r={id:newId(),name,cond:$('#r-cond').value,claimed:false};closeSheet();mutate('game',o=>{o.rewards=(o.rewards||[]).concat([r]);return o},game());toast('Premio guardado')}
   else if(a==='claim'){mutate('game',o=>{o.rewards=(o.rewards||[]).map(r=>r.id===v?{...r,claimed:true}:r);return o},game());toast('¡Disfrútalo! Te lo ganaste')}
   else if(a==='delrw'){mutate('game',o=>{o.rewards=(o.rewards||[]).filter(r=>r.id!==v);return o},game())}
+  else if(a==='claimReto'){const r=retoState(v);if(!r||!r.done)return;mutate('game',o=>{o={...game(),...o};o.retos={...(o.retos||{}),[v]:today()};return o},game());toast('¡Reto cumplido! +50 XP');setTimeout(()=>sheetLesson(v),50)}
   else if(a==='lesson'){lessonState=null;sheetLesson(v)}
   else if(a==='ans'){const [i,j]=v.split(':').map(Number);lessonState.ans[i]=j;sheetLesson(lessonState.id)}
   else if(a==='donelesson'){closeSheet();mutate('game',o=>{o.lessons={...(o.lessons||{}),[v]:today()};return o},game());toast('Lección completada · +30 XP')}
@@ -915,8 +955,8 @@ function medals(st){
 }
 function xpInfo(){
   const st=stats(),ms=medals(st),g=game();
-  const parts={dias:st.days.size*10,semanas:st.weeks5*50,medallas:ms.filter(m=>m.ok).length*100,lecciones:Object.keys(g.lessons).length*30};
-  const xp=parts.dias+parts.semanas+parts.medallas+parts.lecciones;
+  const parts={dias:st.days.size*10,semanas:st.weeks5*50,medallas:ms.filter(m=>m.ok).length*100,lecciones:Object.keys(g.lessons).length*30,retos:Object.keys(g.retos||{}).length*50};
+  const xp=parts.dias+parts.semanas+parts.medallas+parts.lecciones+parts.retos;
   let lv=1;for(let i=0;i<LEVELS.length;i++)if(xp>=LEVELS.at(i))lv=i+1;
   const lo=LEVELS.at(lv-1),hi=LEVELS.at(lv)??lo+3000;
   return {xp,lv,lo,hi,parts,st,ms};
@@ -978,6 +1018,7 @@ function vLogros(){
   <div class="row"><div>Semanas constantes (5 de 7 días)<div class="sub">${x.st.weeks5} × 50</div></div><div class="num">${x.parts.semanas}</div></div>
   <div class="row"><div>Medallas<div class="sub">${x.ms.filter(m=>m.ok).length} × 100</div></div><div class="num">${x.parts.medallas}</div></div>
   <div class="row"><div>Lecciones<div class="sub">${Object.keys(g.lessons).length} × 30</div></div><div class="num">${x.parts.lecciones}</div></div>
+  <div class="row"><div>Retos cumplidos<div class="sub">${Object.keys(g.retos||{}).length} × 50</div></div><div class="num">${x.parts.retos}</div></div>
   <div class="weeks">${weeks.map(w=>{const n=x.st.wk[w]||0;return `<div class="wk ${n>=5?'on':n?'half':''}" title="Semana del ${w}: ${n} días"><span>${n}</span></div>`}).join('')}</div><p class="hint" style="text-align:center;margin-top:4px">Últimas 8 semanas · días registrados</p></section>
   <section class="grp g-inc"><h2>Tu casa libre de deudas</h2>${houseSVG(paid)}<p style="text-align:center;margin:8px 0 2px"><b>${HOUSE_TXT.at(hs)}</b> · ${Math.round(paid*100)}% de tu deuda pagada</p><p class="hint" style="text-align:center">Cada pago de deuda construye tu casa.</p></section>
   <section class="grp g-var"><h2>Medallas</h2><div class="medals">${x.ms.map(m=>`<div class="medal ${m.ok?'on':''}"><div class="mi">${m.ok?m.ic:'🔒'}</div><b>${esc(m.n)}</b><span>${esc(m.d)}</span></div>`).join('')}</div></section>
@@ -1031,9 +1072,29 @@ const LIBRARY=[
  ['Podcast','The Ramsey Show','Ramsey Solutions (inglés)','Casos reales de personas saliendo de deudas.'],
  ['Podcast','Planet Money','NPR (inglés)','Economía explicada con historias cortas.']
 ];
+const RETOS={
+ b1:{t:'Ponle presupuesto a al menos 5 categorías variables.',f:()=>{const s=settings(),n=Object.keys(s.budgets).filter(c=>!s.fixed[c]&&s.budgets[c]>0).length;return [n/5,n+' de 5 categorías con presupuesto']}},
+ b2:{t:'Registra algo 7 días seguidos.',f:()=>{const n=streak();return [n/7,'Racha actual: '+n+(n===1?' día':' días')]}},
+ b3:{t:'Crea tu meta "Fondo de emergencia" y ahórrale algo.',f:()=>{const g=goals().find(x=>/emergencia/i.test(x.name));if(!g)return [0,'Aún no tienes la meta'];const b=goalBal(g.id);return [b>0?1:0.5,b>0?'Llevas '+money(b):'Meta creada, falta el primer ahorro']}},
+ d1:{t:'Registra todas tus deudas con saldo, pago mínimo y tasa.',f:()=>{const ds=debts().filter(d=>d.bal>0.004);if(!ds.length)return [0,'Aún no registras deudas'];const ok=ds.filter(d=>+d.min>0&&+d.rate>0).length;return [ok/ds.length,ok+' de '+ds.length+' deudas completas']}},
+ d2:{t:'Define un extra mensual para tus deudas.',f:()=>{const e=+settings().extra||0;return [e>0?1:0,e>0?'Extra: '+money(e)+' al mes':'Sin extra definido (Ajustes)']}},
+ d3:{t:'Haz un pago a tu deuda Objetivo este mes.',f:()=>{const o=debts().filter(d=>d.bal>0.004).sort((a,b)=>a.bal-b.bal)[0];if(!o)return [debts().length?1:0,debts().length?'¡Sin deudas pendientes!':'Registra tus deudas primero'];const p=sum(txOf(curKey).filter(t=>t.type==='pago'&&t.debt===o.id),t=>t.amt);return [p>0?1:0,p>0?'Pagaste '+money(p)+' a '+o.name:'Objetivo: '+o.name]}},
+ r1:{t:'Marca cómo te sentiste en 10 gastos este mes.',f:()=>{const n=txOf(curKey).filter(t=>t.type==='gasto'&&t.mood).length;return [n/10,n+' de 10 gastos marcados']}},
+ r2:{t:'Una semana sin gastos marcados "Me arrepiento".',f:()=>{const w=txRange(dShift(-6),today()),g=w.filter(t=>t.type==='gasto'),reg=g.filter(t=>t.mood==='arrepiento').length,days=new Set(w.map(t=>t.date)).size;if(reg)return [0,reg+' gasto(s) con arrepentimiento esta semana'];return [Math.min(1,days/5),'Sin arrepentimientos · '+days+' de 5 días registrados']}},
+ r3:{t:'Define tu meta mensual de ahorro y cúmplela este mes.',f:()=>{const sb=+settings().saveBudget||0;if(!sb)return [0,'Define la meta en Presupuesto → Ahorro'];const v=savedNet(txOf(curKey));return [v/sb,'Llevas '+money(v)+' de '+money(sb)]}}
+};
+function retoState(id){const r=RETOS[id];if(!r)return null;let [p,txt]=r.f();p=Math.max(0,Math.min(1,p||0));return {t:r.t,p,txt,done:p>=1}}
+function nextStep(){const g=game(),ds=debts(),s=settings(),L=id=>LESSONS.find(l=>l.id===id);
+  const c=[[!ds.length,'d1','Aún no tienes tus deudas registradas: el primer paso es mirarlas de frente.'],[streak()<3,'b2','Registrar todos los días es el hábito base de todo lo demás.'],[!Object.keys(s.budgets).length,'b1','Todavía no tienes presupuesto para tus gastos variables.'],[!goals().some(x=>/emergencia/i.test(x.name)),'b3','Un fondo de emergencia evita que un imprevisto vuelva a la tarjeta.'],[ds.some(d=>d.bal>0.004),'d2','Tienes deudas activas: elige tu estrategia para salir.'],[ds.some(d=>d.bal>0.004),'d3','Que la deuda deje de crecer mientras la pagas.']];
+  for(const [cond,id,why] of c)if(cond&&!g.lessons[id])return {l:L(id),why};
+  const nl=LESSONS.find(l=>!g.lessons[l.id]);if(nl)return {l:nl,why:'Sigue con tu ruta.'};
+  const nr=LESSONS.find(l=>RETOS[l.id]&&!(g.retos||{})[l.id]);if(nr)return {l:nr,why:'Ya hiciste todas las lecciones. Completa este reto.'};return null}
+function progresoAprende(){const g=game(),ns=nextStep();return {lecciones_completadas:Object.keys(g.lessons).length,total:LESSONS.length,siguiente_paso:ns?{leccion:ns.l.t,por_que:ns.why}:'todo completado',
+  retos:LESSONS.filter(l=>RETOS[l.id]).map(l=>{const r=retoState(l.id);return {leccion:l.t,leida:!!g.lessons[l.id],reto:r.t,avance:Math.round(r.p*100)+'%',detalle:r.txt,xp_reclamado:!!(g.retos||{})[l.id]}})}}
 function vAprende(){
   const g=game(),done=Object.keys(g.lessons).length;
-  return `<h2 style="margin-top:8px">Aprende</h2><p class="hint" style="margin-top:0">Lecciones de 3 a 5 minutos. Cada lección completada te da <b>30 XP</b>. Llevas ${done} de ${LESSONS.length}.</p>
+  const ns=nextStep();
+  return `<h2 style="margin-top:8px">Aprende</h2>${ns?`<div class="next" data-act="lesson" data-v="${ns.l.id}" role="button"><div style="font-size:13px;opacity:.85">🧭 Tu siguiente paso</div><div style="font-size:19px;font-weight:700;margin:4px 0">${esc(ns.l.t)}</div><div class="sub">${esc(ns.why)}</div>${RETOS[ns.l.id]?`<div class="sub" style="margin-top:6px">🎯 Reto: ${esc(RETOS[ns.l.id].t)}</div>`:''}</div>`:''}<p class="hint" style="margin-top:0">Lecciones de 3 a 5 minutos: cada una te da <b>30 XP</b> y su <b>reto</b> otros <b>50 XP</b>. La app revisa tus retos sola con tus datos. Llevas ${done} de ${LESSONS.length} lecciones.</p>
   <div class="bar" style="margin:6px 0 4px"><i style="width:${(done/LESSONS.length*100).toFixed(1)}%;background:#0d9488"></i></div>
   ${ROUTES.map(r=>{const ls=LESSONS.filter(l=>l.r===r.id),dn=ls.filter(l=>g.lessons[l.id]).length;return `<section class="grp" style="--c:${r.c}"><h2>${esc(r.n)}</h2><p class="hint" style="margin-top:0">${dn} de ${ls.length} completadas</p>${ls.map(l=>`<div class="row tap" data-act="lesson" data-v="${l.id}"><div>${esc(l.t)}<div class="sub">${l.min} min${g.lessons[l.id]?' · Completada':''}</div></div>${g.lessons[l.id]?'<span class="tag done">✓</span>':'<span class="mute">›</span>'}</div>`).join('')}</section>`}).join('')}
   <section class="grp g-sum"><h2>Biblioteca recomendada</h2>${LIBRARY.map(([t,n,a,d])=>`<div class="row"><div><b>${esc(n)}</b><div class="sub">${t} · ${esc(a)}</div><div class="sub">${esc(d)}</div></div></div>`).join('')}<p class="hint">Los resúmenes de las lecciones están escritos por Rumbo con nuestras palabras. Para profundizar, consigue el libro o escucha el podcast completo.</p></section>`;
@@ -1044,6 +1105,7 @@ function sheetLesson(id){
   const all=l.q.every((q,i)=>lessonState.ans[i]===q[2]);
   openSheet(`<div class="sheet-h"><b>${esc(l.t)}</b><button class="linkbtn" data-act="close">Cerrar</button></div>
   <p class="hint" style="margin-top:0">${l.min} min de lectura</p>${l.p.map(x=>`<p style="margin:10px 0">${esc(x)}</p>`).join('')}
+  ${(()=>{const r=retoState(id),cl=(g.retos||{})[id];return r?`<div class="reto"><b>🎯 Reto de esta lección</b><p style="margin:6px 0">${esc(r.t)}</p><div class="bar"><i class="good" style="width:${(r.p*100).toFixed(0)}%"></i></div><div class="sub" style="margin-top:6px">${esc(r.txt)}${r.done?' · ✅ ¡Cumplido!':''}</div>${cl?'<div class="sub">+50 XP reclamados ✓</div>':r.done&&g.lessons[id]?`<button class="btn sm" style="margin-top:8px" data-act="claimReto" data-v="${id}">Reclamar +50 XP</button>`:r.done?'<div class="sub">Completa la lección para reclamar los +50 XP.</div>':''}</div>`:''})()}
   <h2 style="font-size:16px">Mini quiz</h2>${l.q.map((q,i)=>`<p style="margin:12px 0 6px;font-weight:600">${esc(q[0])}</p><div class="chips" style="flex-direction:column">${q[1].map((o,j)=>[o,j]).sort((A,B)=>((A[1]+id.charCodeAt(1)+i)%3)-((B[1]+id.charCodeAt(1)+i)%3)).map(([o,j])=>{const a=lessonState.ans[i];const cls=a===j?(j===q[2]?'on':'bad'):'';return `<button class="chip ${cls}" style="text-align:left;justify-content:flex-start;padding:8px 14px;min-height:44px" data-act="ans" data-v="${i}:${j}">${esc(o)}</button>`}).join('')}</div>${lessonState.ans[i]!=null&&lessonState.ans[i]!==q[2]?'<p class="hint" style="color:var(--pink)">Casi. Intenta otra opción.</p>':''}`).join('')}
   <div class="btns">${g.lessons[id]?'<button class="btn wide" disabled>Lección completada ✓</button>':`<button class="btn wide" data-act="donelesson" data-v="${id}" ${all?'':'disabled'}>${all?'Completar lección · +30 XP':'Responde bien el quiz para completar'}</button>`}</div>`);
 }
